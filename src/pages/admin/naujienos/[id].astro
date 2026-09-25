@@ -1,0 +1,120 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DeleteConfirm from '../../../components/admin/DeleteConfirm.astro';
+import Field from '../../../components/admin/Field.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import FormErrors from '../../../components/admin/FormErrors.astro';
+import ImageField from '../../../components/admin/ImageField.astro';
+import PublicationFields from '../../../components/admin/PublicationFields.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import {
+  fieldsFromFormData, parseIdParam, parseNewsForm, toFormFields, uniqueSlug,
+  type FormErrors as Errors, type FormFields,
+} from '../../../domain/admin-forms';
+import { publicationState } from '../../../domain/publishing';
+import { slugify } from '../../../domain/slug';
+import { utcToVilniusLocal } from '../../../domain/vilnius-time';
+import { mediaUrl, storeImage } from '../../../services/media';
+
+const LIST = '/admin/naujienos';
+const store = new AdminStore(env.DB);
+const now = new Date();
+const idParam = parseIdParam(Astro.params.id);
+if (!idParam) return new Response('Nerasta', { status: 404 });
+const existing = idParam.kind === 'existing' ? await store.get('news', idParam.id) : null;
+if (idParam.kind === 'existing' && !existing) return new Response('Nerasta', { status: 404 });
+const events = await store.list('events');
+
+let fields: FormFields = existing
+  ? toFormFields({ ...existing })
+  : { status: 'draft', publishedAt: utcToVilniusLocal(now.toISOString()) };
+let errors: Errors = {};
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  if (data.get('_action') === 'delete') {
+    if (existing) {
+      await store.remove('news', existing.id);
+      if (existing.imageKey) await env.MEDIA.delete(existing.imageKey);
+    }
+    return Astro.redirect(`${LIST}?istrinta=1`, 303);
+  }
+  fields = fieldsFromFormData(data);
+  const result = parseNewsForm(fields, now, events.map((e) => e.id));
+  if (result.ok) {
+    const file = data.get('image');
+    let imageKey = fields.imageRemove === 'on' ? null : existing?.imageKey ?? null;
+    if (file instanceof File && file.size > 0) {
+      const upload = await storeImage(env.MEDIA, file, 'news');
+      if (upload.ok) imageKey = upload.key;
+      else errors = { image: upload.error };
+    }
+    if (!errors.image) {
+      const slug = existing?.slug ?? (await uniqueSlug(slugify(String(result.values.title)), (s) => store.slugTaken('news', s)));
+      const id = await store.save('news', existing?.id, { ...result.values, slug, imageKey });
+      if (existing?.imageKey && existing.imageKey !== imageKey) await env.MEDIA.delete(existing.imageKey);
+      return Astro.redirect(`${LIST}/${id}?${existing ? 'issaugota' : 'sukurta'}=1`, 303);
+    }
+  } else {
+    errors = result.errors;
+  }
+}
+
+const eventOptions = [
+  { value: '', label: 'Nesusieta' },
+  ...events.map((e) => ({ value: String(e.id), label: `${e.startsOn} ${e.title}` })),
+];
+const linkedEvent = existing?.eventId ? events.find((e) => e.id === existing.eventId) : undefined;
+const hasErrors = Object.keys(errors).length > 0;
+---
+<AdminLayout title={existing ? existing.title : 'Nauja naujiena'}>
+  <a class="back" href={LIST}>Visos naujienos</a>
+  <div class="page-head">
+    <h1>{existing ? existing.title : 'Nauja naujiena'}</h1>
+    {existing && <StateBadge item={existing} now={now} />}
+  </div>
+  <Flash />
+  <FormErrors errors={errors} />
+  {existing && (
+    <p class="small muted">
+      Adresas: /naujienos/{existing.slug}
+      {publicationState(existing, now) === 'published' && <> - <a href={`/naujienos/${existing.slug}`} target="_blank" rel="noopener">atidaryti svetainėje</a></>}
+    </p>
+  )}
+
+  <form method="post" class="edit" enctype="multipart/form-data">
+    <fieldset>
+      <legend>Naujiena</legend>
+      <Field name="title" label="Pavadinimas" required fields={fields} errors={errors} />
+      <Field name="summary" label="Trumpas aprašas" type="textarea" rows={3} required fields={fields} errors={errors} hint="Rodomas naujienų sąraše." />
+      <Field name="body" label="Tekstas" type="textarea" rows={12} fields={fields} errors={errors} hint="Pastraipas atskirkite tuščia eilute." />
+      <Field name="eventId" label="Susietos varžybos" type="select" options={eventOptions} fields={fields} errors={errors} />
+    </fieldset>
+    <fieldset>
+      <legend>Nuotrauka</legend>
+      <ImageField name="image" label="Nuotrauka" currentKey={existing?.imageKey ?? null} error={errors.image} />
+      {hasErrors && <p class="small muted">Jei buvote pasirinkę naują nuotrauką, pasirinkite ją dar kartą.</p>}
+      <Field name="imageAlt" label="Nuotraukos aprašymas" fields={fields} errors={errors} hint="Trumpai, kas matyti nuotraukoje (neregintiems skaitytojams). Vaikų pavardžių be sutikimo nerašykite." />
+    </fieldset>
+    <PublicationFields fields={fields} errors={errors} />
+    <div class="form-actions">
+      <button type="submit">{existing ? 'Išsaugoti' : 'Sukurti'}</button>
+      <a href={LIST}>Atšaukti</a>
+    </div>
+  </form>
+
+  {existing && (
+    <section class="preview" id="perziura">
+      <h2>Peržiūra</h2>
+      <h3>{existing.title}</h3>
+      {existing.imageKey && <img src={mediaUrl(existing.imageKey)} alt={existing.imageAlt ?? ''} style="max-width: 100%; border-radius: 6px;" />}
+      <p><strong>{existing.summary}</strong></p>
+      {existing.body?.split(/\n\s*\n/).map((p) => <p style="white-space: pre-line">{p}</p>)}
+      {linkedEvent && <p class="small">Susijusios varžybos: {linkedEvent.title}</p>}
+    </section>
+  )}
+
+  {existing && <DeleteConfirm what="naujieną" />}
+</AdminLayout>

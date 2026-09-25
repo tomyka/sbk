@@ -1,0 +1,12 @@
+---
+import { PUBLICATION_LABELS, publicationState, type Publishable } from '../../domain/publishing';
+
+interface Props {
+  item: Publishable;
+  now: Date;
+}
+
+const { item, now } = Astro.props;
+const state = publicationState(item, now);
+---
+<span class={`badge ${state}`}>{PUBLICATION_LABELS[state]}</span>

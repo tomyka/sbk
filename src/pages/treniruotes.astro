@@ -1,0 +1,31 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import PageHeader from '../components/public/PageHeader.astro';
+import GroupCard from '../components/public/GroupCard.astro';
+import { PublicContent } from '../data/content';
+
+const content = new PublicContent(env.DB, new Date());
+const [groups, coaches] = await Promise.all([content.trainingGroups(), content.coaches()]);
+const coachName = new Map(coaches.map((c) => [c.id, c.name]));
+---
+<PublicLayout title="Treniruotės" description="ŠBK Kaunas treniruočių grupės: amžius, laikas, kaina ir registracija.">
+  <PageHeader
+    eyebrow="Treniruotės"
+    title="Treniruočių"
+    accent="grupės"
+    lead="Pasirinkite vaiko amžių atitinkančią grupę ir užregistruokite vaiką internetu."
+  />
+
+  <section class="section section--teal" aria-label="Grupės">
+    {groups.length > 0
+      ? (
+        <div class="grid" style="--grid-min: 280px">
+          {groups.map((g, i) => (
+            <GroupCard group={g} index={i} headingLevel="h2" detailed coachName={g.coachId ? coachName.get(g.coachId) : null} />
+          ))}
+        </div>
+      )
+      : <p>Treniruočių grupių informacija ruošiama.</p>}
+  </section>
+</PublicLayout>

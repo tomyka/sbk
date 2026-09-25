@@ -1,0 +1,17 @@
+---
+/** Two-step delete without JS: the confirm button is hidden inside a closed details element. */
+interface Props {
+  what: string;
+  warning?: string;
+}
+
+const { what, warning } = Astro.props;
+---
+<details class="danger-zone">
+  <summary>Ištrinti {what}</summary>
+  <p>{warning ?? 'Įrašas bus ištrintas visam laikui. Šio veiksmo atšaukti negalima.'}</p>
+  <form method="post">
+    <input type="hidden" name="_action" value="delete" />
+    <button type="submit" class="danger">Taip, ištrinti</button>
+  </form>
+</details>

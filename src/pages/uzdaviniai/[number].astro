@@ -1,0 +1,132 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import PuzzleFrame from '../../components/public/PuzzleFrame.astro';
+import { PublicContent } from '../../data/content';
+import { DIFFICULTY_LABELS } from '../../data/types';
+import { formatLongDate, isoDate, vilniusDate } from '../../domain/lt-date';
+import { sideToMoveLabel } from '../../domain/side-to-move';
+
+const raw = Astro.params.number ?? '';
+const content = new PublicContent(env.DB, new Date());
+const puzzle = /^\d+$/.test(raw) ? await content.puzzleByNumber(Number(raw)) : null;
+if (!puzzle) return Astro.rewrite('/404');
+
+const earlier = (await content.puzzles({ limit: 50 })).filter((p) => p.number < puzzle.number).slice(0, 5);
+const side = sideToMoveLabel(puzzle.fen);
+const difficulty = DIFFICULTY_LABELS[puzzle.difficulty];
+---
+<PublicLayout title={`Uždavinys Nr. ${puzzle.number}`} description={`${puzzle.task}. ${difficulty}.`}>
+  <header class="head">
+    <p class="eyebrow">Uždaviniai</p>
+    <h1>Uždavinys <span>Nr. {puzzle.number}</span></h1>
+    <p class="lead">{puzzle.title && <>{puzzle.title} · </>}{difficulty}</p>
+  </header>
+
+  <div class="section layout">
+    <div class="board-col">
+      <PuzzleFrame fen={puzzle.fen} label={`Uždavinio Nr. ${puzzle.number} pozicija. ${side}.`} />
+      <p class="side"><span class:list={['side__dot', side.startsWith('Baltieji') ? 'side__dot--w' : 'side__dot--b']} aria-hidden="true"></span>{side}</p>
+    </div>
+
+    <div class="stack aside" style="--stack: 36px">
+      <section class="task frame" aria-labelledby="task-title">
+        <p class="eyebrow task__eyebrow">Užduotis</p>
+        <h2 id="task-title" class="task__title">{puzzle.task}</h2>
+        <details class="answer">
+          <summary class="btn btn--brick">Rodyti atsakymą</summary>
+          <div class="answer__body">
+            <p class="answer__moves">{puzzle.solutionMoves}</p>
+            {puzzle.solutionText && <p>{puzzle.solutionText}</p>}
+            {puzzle.sourceUrl && <p><a href={puzzle.sourceUrl} rel="noopener">Pozicija Lichess</a></p>}
+          </div>
+        </details>
+        <p class="muted hint">Pirmiausia pabandykite išspręsti patys.</p>
+      </section>
+
+      <section aria-labelledby="earlier-title">
+        <h2 id="earlier-title" class="earlier__title">Ankstesni uždaviniai</h2>
+        {earlier.length > 0
+          ? (
+            <ul class="earlier">
+              {earlier.map((p) => {
+                const date = vilniusDate(p.publishedAt);
+                return (
+                  <li>
+                    <a href={`/uzdaviniai/${p.number}`}>
+                      <span>Nr. {p.number}{p.title && ` · ${p.title}`}</span>
+                      <time datetime={isoDate(date)}>{formatLongDate(date)}</time>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          )
+          : <p class="muted earlier__empty">Tai pirmasis uždavinys.</p>}
+        <p><a class="all" href="/uzdaviniai">Visi uždaviniai</a></p>
+      </section>
+    </div>
+  </div>
+</PublicLayout>
+
+<style>
+  .head { display: flex; flex-direction: column; gap: 14px; padding: 40px var(--gutter) 28px; border-bottom: 10px double var(--brick); }
+  @media (min-width: 900px) { .head { padding-top: 56px; } }
+  h1 { font-size: clamp(2.5rem, 8vw, 5rem); line-height: 0.92; }
+  h1 span { color: var(--brick); }
+
+  .layout { display: flex; flex-direction: column; gap: 44px; align-items: flex-start; }
+  @media (min-width: 1100px) { .layout { flex-direction: row; } .aside { flex: 1; } }
+  .aside { width: 100%; }
+  .board-col { width: min(100%, 560px); flex-shrink: 0; }
+
+  .side {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    font-family: var(--font-head);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .side__dot { width: 18px; height: 18px; border: 2px solid var(--ink); }
+  .side__dot--w { background: #fff; }
+  .side__dot--b { background: var(--ink); }
+
+  .task { padding: 26px; background: var(--plaster-light); display: flex; flex-direction: column; gap: 18px; }
+  .task__eyebrow { color: var(--brick-dark); }
+  .task__title { font-size: clamp(1.4rem, 3.5vw, 2rem); }
+
+  .answer summary { list-style: none; }
+  .answer summary::-webkit-details-marker { display: none; }
+  .answer[open] summary { background: var(--ink); }
+  .answer__body { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 1.125rem; }
+  .answer__moves { font-family: var(--font-head); font-weight: 700; font-size: 1.75rem; letter-spacing: 0.04em; }
+  .answer[open] ~ .hint { display: none; }
+
+  .earlier__title {
+    font-size: 0.9rem;
+    letter-spacing: 0.3em;
+    color: var(--teal);
+    padding-bottom: 12px;
+    border-bottom: 3px solid var(--ink);
+  }
+  .earlier { list-style: none; margin: 0; padding: 0; }
+  .earlier a {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    min-height: 44px;
+    padding: 14px 0;
+    border-bottom: 2px solid var(--ink);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .earlier a:hover span { text-decoration: underline; }
+  .earlier time { color: var(--teal); }
+  .earlier__empty { padding: 14px 0; }
+  .all { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; }
+</style>

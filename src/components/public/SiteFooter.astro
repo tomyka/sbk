@@ -1,0 +1,64 @@
+---
+import type { ClubInfo } from '../../data/types';
+import { telHref } from '../../domain/contact';
+
+interface Props {
+  club: ClubInfo;
+}
+
+const { club } = Astro.props;
+const tel = telHref(club.phone);
+---
+<footer class="site-footer" aria-labelledby="footer-title">
+  <div class="brand">
+    <p class="brand__name" id="footer-title">ŠBK Kaunas</p>
+    <p>Šachmatų klubas</p>
+    {club.legalName && <p class="small">{club.legalName}{club.legalCode && `, kodas ${club.legalCode}`}</p>}
+  </div>
+  <div class="col">
+    <h2 class="col__title">Kontaktai</h2>
+    <address>
+      {club.address && <span>{club.address}</span>}
+      {club.phone && (tel ? <a href={tel}>{club.phone}</a> : <span>{club.phone}</span>)}
+      {club.email && <a href={`mailto:${club.email}`}>{club.email}</a>}
+    </address>
+  </div>
+  <div class="col">
+    <h2 class="col__title">Klubas</h2>
+    <ul>
+      {club.facebookUrl && <li><a href={club.facebookUrl} rel="noopener">Facebook</a></li>}
+      <li><a href="/registracija">Registracija</a></li>
+      <li><a href="/privatumas">Privatumo politika</a></li>
+    </ul>
+  </div>
+  <p class="credit">Šachmatų figūros: Colin M.L. Burnett, BSD licencija</p>
+</footer>
+
+<style>
+  .site-footer {
+    display: grid;
+    gap: 32px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    padding: 56px var(--gutter);
+    background: var(--brick);
+    color: var(--plaster);
+    border-top: 10px double var(--ink);
+    --focus: var(--ochre);
+  }
+  a { color: var(--plaster); }
+  a:hover { color: #fff; }
+  .brand { display: flex; flex-direction: column; gap: 8px; }
+  .brand__name { font-family: var(--font-head); font-size: 2.25rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1; }
+  .small { font-size: 0.9rem; }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .col__title { font-size: 0.9rem; letter-spacing: 0.28em; }
+  address { font-style: normal; display: flex; flex-direction: column; }
+  address > *, li a { display: inline-flex; align-items: center; min-height: 44px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .credit {
+    grid-column: 1 / -1;
+    padding-top: 20px;
+    border-top: 1px solid rgba(239, 230, 216, 0.4);
+    font-size: 0.9rem;
+  }
+</style>

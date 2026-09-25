@@ -1,0 +1,75 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import StateBadge from '../../components/admin/StateBadge.astro';
+import { AdminStore, RegistrationStore } from '../../data/admin';
+import { loadRegistrationTargets } from '../../data/registration-targets';
+import { EVENT_KIND_LABELS } from '../../data/types';
+import { formatVilniusDateTime, vilniusToday } from '../../domain/vilnius-time';
+
+const LATEST = 5;
+const UPCOMING = 5;
+const now = new Date();
+const store = new AdminStore(env.DB);
+const registrations = new RegistrationStore(env.DB);
+const [newCount, newest, nextPuzzle, events, targets] = await Promise.all([
+  registrations.countNew(),
+  registrations.list({ status: 'new' }),
+  store.nextScheduledPuzzle(),
+  store.list('events'),
+  loadRegistrationTargets(store),
+]);
+const today = vilniusToday(now);
+const upcoming = events
+  .filter((e) => (e.endsOn ?? e.startsOn) >= today)
+  .sort((a, b) => a.startsOn.localeCompare(b.startsOn))
+  .slice(0, UPCOMING);
+---
+<AdminLayout title="Pradžia">
+  <h1>Pradžia</h1>
+  <div class="cards">
+    <section class="card">
+      <h2 style="margin-top: 0">Naujos registracijos</h2>
+      <p class="stat">{newCount}</p>
+      {newest.length === 0 ? <p class="muted">Naujų registracijų nėra.</p> : (
+        <ul class="plain">
+          {newest.slice(0, LATEST).map((r) => (
+            <li>
+              <a href={`/admin/registracijos/${r.id}`}>{r.childName}</a>
+              <div class="small muted">{targets.nameOf(r)} - {formatVilniusDateTime(r.createdAt)}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p><a href="/admin/registracijos?busena=new">Visos naujos registracijos</a></p>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top: 0">Kitas uždavinys</h2>
+      {nextPuzzle ? (
+        <>
+          <p><a href={`/admin/uzdaviniai/${nextPuzzle.id}`}>Nr. {nextPuzzle.number}: {nextPuzzle.task}</a></p>
+          <p class="small muted">Pasirodys {formatVilniusDateTime(nextPuzzle.publishedAt)}</p>
+        </>
+      ) : (
+        <p class="flash warn">Suplanuotų uždavinių nėra.</p>
+      )}
+      <p><a href="/admin/uzdaviniai/naujas">Naujas uždavinys</a></p>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top: 0">Artėjančios varžybos</h2>
+      {upcoming.length === 0 ? <p class="muted">Artėjančių varžybų nėra.</p> : (
+        <ul class="plain">
+          {upcoming.map((e) => (
+            <li>
+              <a href={`/admin/varzybos/${e.id}`}>{e.title}</a> <StateBadge item={e} now={now} />
+              <div class="small muted">{e.startsOn}{e.endsOn && e.endsOn !== e.startsOn ? ` - ${e.endsOn}` : ''} - {EVENT_KIND_LABELS[e.kind]}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p><a href="/admin/varzybos/naujas">Naujos varžybos</a></p>
+    </section>
+  </div>
+</AdminLayout>

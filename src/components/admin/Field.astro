@@ -1,0 +1,51 @@
+---
+/** One labelled form control with hint, preserved value and server-side error. */
+interface Option {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  name: string;
+  label: string;
+  fields: Record<string, string | undefined>;
+  errors?: Record<string, string>;
+  type?: 'text' | 'textarea' | 'select' | 'checkbox' | 'date' | 'datetime-local' | 'url' | 'email' | 'number';
+  options?: Option[];
+  required?: boolean;
+  hint?: string;
+  rows?: number;
+  placeholder?: string;
+}
+
+const { name, label, fields, errors = {}, type = 'text', options = [], required = false, hint, rows = 5, placeholder } = Astro.props;
+const id = `f-${name}`;
+const value = fields[name] ?? '';
+const error = errors[name];
+const describedBy = [hint && `${id}-hint`, error && `${id}-err`].filter(Boolean).join(' ') || undefined;
+---
+{type === 'checkbox' ? (
+  <div class:list={['field', { invalid: error }]}>
+    <div class="check">
+      <input type="checkbox" id={id} name={name} checked={value === 'on'} aria-describedby={describedBy} />
+      <label for={id}>{label}</label>
+    </div>
+    {hint && <span class="hint" id={`${id}-hint`}>{hint}</span>}
+    {error && <span class="err" id={`${id}-err`}>{error}</span>}
+  </div>
+) : (
+  <div class:list={['field', { invalid: error }]}>
+    <label for={id}>{label}{required && <span class="req"> *</span>}</label>
+    {type === 'textarea' ? (
+      <textarea id={id} name={name} rows={rows} required={required} placeholder={placeholder} aria-invalid={error ? 'true' : undefined} aria-describedby={describedBy}>{value}</textarea>
+    ) : type === 'select' ? (
+      <select id={id} name={name} required={required} aria-invalid={error ? 'true' : undefined} aria-describedby={describedBy}>
+        {options.map((o) => <option value={o.value} selected={o.value === value}>{o.label}</option>)}
+      </select>
+    ) : (
+      <input type={type} id={id} name={name} value={value} required={required} placeholder={placeholder} aria-invalid={error ? 'true' : undefined} aria-describedby={describedBy} />
+    )}
+    {hint && <span class="hint" id={`${id}-hint`}>{hint}</span>}
+    {error && <span class="err" id={`${id}-err`}>{error}</span>}
+  </div>
+)}

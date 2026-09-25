@@ -1,0 +1,105 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DeleteConfirm from '../../../components/admin/DeleteConfirm.astro';
+import Field from '../../../components/admin/Field.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import FormErrors from '../../../components/admin/FormErrors.astro';
+import ImageField from '../../../components/admin/ImageField.astro';
+import PublicationFields from '../../../components/admin/PublicationFields.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import {
+  fieldsFromFormData, parseCoachForm, parseIdParam, toFormFields,
+  type FormErrors as Errors, type FormFields,
+} from '../../../domain/admin-forms';
+import { publicationState } from '../../../domain/publishing';
+import { utcToVilniusLocal } from '../../../domain/vilnius-time';
+import { mediaUrl, storeImage } from '../../../services/media';
+
+const LIST = '/admin/treneriai';
+const store = new AdminStore(env.DB);
+const now = new Date();
+const idParam = parseIdParam(Astro.params.id);
+if (!idParam) return new Response('Nerasta', { status: 404 });
+const existing = idParam.kind === 'existing' ? await store.get('coaches', idParam.id) : null;
+if (idParam.kind === 'existing' && !existing) return new Response('Nerasta', { status: 404 });
+
+let fields: FormFields = existing
+  ? toFormFields({ ...existing })
+  : { sortOrder: '0', status: 'draft', publishedAt: utcToVilniusLocal(now.toISOString()) };
+let errors: Errors = {};
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  if (data.get('_action') === 'delete') {
+    if (existing) {
+      await store.remove('coaches', existing.id);
+      if (existing.photoKey) await env.MEDIA.delete(existing.photoKey);
+    }
+    return Astro.redirect(`${LIST}?istrinta=1`, 303);
+  }
+  fields = fieldsFromFormData(data);
+  const result = parseCoachForm(fields, now);
+  if (result.ok) {
+    const file = data.get('photo');
+    let photoKey = fields.photoRemove === 'on' ? null : existing?.photoKey ?? null;
+    if (file instanceof File && file.size > 0) {
+      const upload = await storeImage(env.MEDIA, file, 'coaches');
+      if (upload.ok) photoKey = upload.key;
+      else errors = { photo: upload.error };
+    }
+    if (!errors.photo) {
+      const id = await store.save('coaches', existing?.id, { ...result.values, photoKey });
+      if (existing?.photoKey && existing.photoKey !== photoKey) await env.MEDIA.delete(existing.photoKey);
+      return Astro.redirect(`${LIST}/${id}?${existing ? 'issaugota' : 'sukurta'}=1`, 303);
+    }
+  } else {
+    errors = result.errors;
+  }
+}
+const hasErrors = Object.keys(errors).length > 0;
+---
+<AdminLayout title={existing ? existing.name : 'Naujas treneris'}>
+  <a class="back" href={LIST}>Visi treneriai</a>
+  <div class="page-head">
+    <h1>{existing ? existing.name : 'Naujas treneris'}</h1>
+    {existing && <StateBadge item={existing} now={now} />}
+  </div>
+  <Flash />
+  <FormErrors errors={errors} />
+  {existing && publicationState(existing, now) === 'published' && (
+    <p class="small">Rodomas puslapyje <a href="/apie" target="_blank" rel="noopener">Apie klubą</a>.</p>
+  )}
+
+  <form method="post" class="edit" enctype="multipart/form-data">
+    <fieldset>
+      <legend>Treneris</legend>
+      <div class="row">
+        <Field name="name" label="Vardas ir pavardė" required fields={fields} errors={errors} />
+        <Field name="role" label="Pareigos" required fields={fields} errors={errors} placeholder="Treneris" />
+      </div>
+      <Field name="bio" label="Aprašymas" type="textarea" fields={fields} errors={errors} />
+      <Field name="sortOrder" label="Eilės numeris" type="number" fields={fields} errors={errors} hint="Mažesnis numeris rodomas pirmiau." />
+      <ImageField name="photo" label="Nuotrauka" currentKey={existing?.photoKey ?? null} error={errors.photo} />
+      {hasErrors && <p class="small muted">Jei buvote pasirinkę naują nuotrauką, pasirinkite ją dar kartą.</p>}
+    </fieldset>
+    <PublicationFields fields={fields} errors={errors} />
+    <div class="form-actions">
+      <button type="submit">{existing ? 'Išsaugoti' : 'Sukurti'}</button>
+      <a href={LIST}>Atšaukti</a>
+    </div>
+  </form>
+
+  {existing && (
+    <section class="preview" id="perziura">
+      <h2>Peržiūra</h2>
+      {existing.photoKey && <img src={mediaUrl(existing.photoKey)} alt={existing.name} style="max-width: 200px; border-radius: 6px;" />}
+      <h3>{existing.name}</h3>
+      <p class="muted">{existing.role}</p>
+      {existing.bio?.split(/\n\s*\n/).map((p) => <p style="white-space: pre-line">{p}</p>)}
+    </section>
+  )}
+
+  {existing && <DeleteConfirm what="trenerį" warning="Treneris bus ištrintas visam laikui. Jo grupės liks be priskirto trenerio." />}
+</AdminLayout>

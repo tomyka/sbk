@@ -1,0 +1,30 @@
+{
+  "name": "sbk-kaunas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply sbk --local",
+    "db:seed:local": "wrangler d1 execute sbk --local --file=scripts/seed-dev.sql",
+    "deploy": "astro build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.3.3",
+    "@fontsource/josefin-sans": "^5.3.0",
+    "@fontsource/lora": "^5.3.0",
+    "astro": "^7.3.5",
+    "chess.js": "^1.4.0",
+    "jose": "^6.2.12"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "@cloudflare/workers-types": "^5.20260925.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.11",
+    "wrangler": "^4.140.0"
+  }
+}

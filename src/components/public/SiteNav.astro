@@ -1,0 +1,52 @@
+---
+interface Props {
+  pathname: string;
+  /** Distinguishes the desktop rail and the mobile menu, which are both rendered (one hidden by CSS). */
+  label: string;
+}
+
+const { pathname, label } = Astro.props;
+
+const LINKS = [
+  { href: '/apie', text: 'Apie klubą' },
+  { href: '/treniruotes', text: 'Treniruotės' },
+  { href: '/varzybos', text: 'Varžybos' },
+  { href: '/uzdaviniai', text: 'Uždaviniai' },
+  { href: '/naujienos', text: 'Naujienos' },
+  { href: '/kontaktai', text: 'Kontaktai' },
+];
+
+const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+---
+<nav aria-label={label} class="site-nav">
+  <ul>
+    {LINKS.map((l) => (
+      <li><a href={l.href} aria-current={isCurrent(l.href) ? 'page' : undefined}>{l.text}</a></li>
+    ))}
+  </ul>
+  <a class="btn btn--ochre site-nav__cta" href="/registracija" aria-current={pathname === '/registracija' ? 'page' : undefined}>
+    Registruotis į treniruotę
+  </a>
+</nav>
+
+<style>
+  .site-nav { display: flex; flex-direction: column; gap: 32px; --focus: var(--ochre); }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  li + li a { border-top: 1px solid rgba(239, 230, 216, 0.35); }
+  ul a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 12px 14px;
+    color: var(--plaster);
+    text-decoration: none;
+    font-family: var(--font-head);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  ul a:hover { background: rgba(30, 27, 24, 0.22); color: var(--plaster); }
+  ul a[aria-current='page'] { background: var(--plaster); color: var(--ink); }
+  .site-nav__cta { letter-spacing: 0.12em; font-size: 0.875rem; padding: 14px 10px; }
+</style>

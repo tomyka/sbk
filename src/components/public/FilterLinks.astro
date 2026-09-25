@@ -1,0 +1,20 @@
+---
+interface Option {
+  href: string;
+  label: string;
+  active: boolean;
+}
+
+interface Props {
+  label: string;
+  options: Option[];
+}
+
+const { label, options } = Astro.props;
+---
+<div class="filters__group" role="group" aria-label={label}>
+  <span class="filters__label" aria-hidden="true">{label}</span>
+  {options.map((o) => (
+    <a class="chip" href={o.href} aria-current={o.active ? 'true' : undefined}>{o.label}</a>
+  ))}
+</div>

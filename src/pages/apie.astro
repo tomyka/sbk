@@ -1,0 +1,40 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import PageHeader from '../components/public/PageHeader.astro';
+import CoachCard from '../components/public/CoachCard.astro';
+import RichText from '../components/public/RichText.astro';
+import { PublicContent } from '../data/content';
+
+const content = new PublicContent(env.DB, new Date());
+const [club, coaches] = await Promise.all([content.clubInfo(), content.coaches()]);
+---
+<PublicLayout title="Apie klubą" description="ŠBK Kaunas šachmatų klubas ir jo treneriai.">
+  <PageHeader eyebrow="Apie klubą" title="ŠBK" accent="Kaunas" />
+
+  <section class="section" aria-label="Klubo aprašymas">
+    {club.about ? <RichText text={club.about} /> : <p class="empty">Klubo aprašymas ruošiamas.</p>}
+  </section>
+
+  <section class="section section--flush" aria-labelledby="treneriai-title">
+    <h2 id="treneriai-title" class="h2 heading-gap">Treneriai</h2>
+    {coaches.length > 0
+      ? <div class="grid" style="--grid-min: 320px; --grid-gap: 40px">{coaches.map((c) => <CoachCard coach={c} showBio />)}</div>
+      : <p class="empty">Trenerių informacija ruošiama.</p>}
+  </section>
+
+  <section class="section section--teal" aria-labelledby="cta-title">
+    <div class="stack">
+      <h2 id="cta-title" class="h2">Norite prisijungti?</h2>
+      <p class="lead">Peržiūrėkite treniruočių grupes ir užregistruokite vaiką.</p>
+      <div class="cluster">
+        <a class="btn btn--ochre" href="/treniruotes">Treniruočių grupės</a>
+        <a class="btn btn--plaster" href="/registracija">Registracija</a>
+      </div>
+    </div>
+  </section>
+</PublicLayout>
+
+<style>
+  .heading-gap { margin-bottom: 36px; }
+</style>

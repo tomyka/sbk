@@ -1,0 +1,69 @@
+---
+import { mediaUrl } from '../../services/media';
+
+/** File input that downsizes the photo in the browser before upload, plus a remove option. */
+interface Props {
+  name: string;
+  label: string;
+  currentKey: string | null;
+  error?: string;
+}
+
+const { name, label, currentKey, error } = Astro.props;
+const id = `f-${name}`;
+const current = mediaUrl(currentKey);
+---
+<div class:list={['field', { invalid: error }]}>
+  <label for={id}>{label}</label>
+  {current && (
+    <div>
+      <img src={current} alt="" style="max-width: 240px; max-height: 180px; border-radius: 6px; display: block;" />
+      <div class="check">
+        <input type="checkbox" id={`${id}-remove`} name={`${name}Remove`} />
+        <label for={`${id}-remove`}>Pašalinti nuotrauką</label>
+      </div>
+    </div>
+  )}
+  <input type="file" id={id} name={name} accept="image/*" data-downsize />
+  <span class="hint">{current ? 'Pasirinkite naują nuotrauką, jei norite pakeisti. ' : ''}JPG, PNG arba WEBP. Didelė nuotrauka sumažinama iki 1600 px.</span>
+  {error && <span class="err">{error}</span>}
+</div>
+
+<script>
+  const MAX = 1600;
+
+  async function downsize(file: File): Promise<File> {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.type === 'image/jpeg') return file;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  }
+
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[type=file][data-downsize]')) {
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const form = input.form;
+      const submit = form?.querySelector<HTMLButtonElement>('button[type=submit]');
+      if (submit) submit.disabled = true;
+      try {
+        const smaller = await downsize(file);
+        const transfer = new DataTransfer();
+        transfer.items.add(smaller);
+        input.files = transfer.files;
+      } catch {
+        // Unsupported format for canvas (e.g. HEIC): the original file is sent and checked on the server.
+      } finally {
+        if (submit) submit.disabled = false;
+      }
+    });
+  }
+</script>

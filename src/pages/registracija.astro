@@ -1,0 +1,273 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import PageHeader from '../components/public/PageHeader.astro';
+import TextField from '../components/public/TextField.astro';
+import CheckField from '../components/public/CheckField.astro';
+import { PublicContent } from '../data/content';
+import { RegistrationStore } from '../data/admin';
+import type { ChessEvent, TrainingGroup } from '../data/types';
+import { formatDateRange, parseIsoDate } from '../domain/lt-date';
+import { validateRegistration, type RegistrationInput } from '../domain/registration';
+import { canRegisterForEvent, decodeTarget, encodeTarget, preselectedTarget } from '../domain/registration-target';
+import { emailSenderFor } from '../services/email';
+import { parseAdminEmails, sendRegistrationEmails } from '../services/registration-mail';
+import { verifyTurnstile } from '../services/turnstile';
+
+const now = new Date();
+const content = new PublicContent(env.DB, now);
+const [club, groups, clubEvents] = await Promise.all([
+  content.clubInfo(),
+  content.trainingGroups(),
+  content.upcomingEvents({ clubOnly: true }),
+]);
+const openGroups = groups.filter((g) => g.registrationOpen);
+const openEvents = clubEvents.filter(canRegisterForEvent);
+
+const eventDates = (e: ChessEvent) => formatDateRange(parseIsoDate(e.startsOn), e.endsOn ? parseIsoDate(e.endsOn) : null);
+const groupOption = (g: TrainingGroup) => (g.ageRange ? `${g.name}, ${g.ageRange}` : g.name);
+const eventOption = (e: ChessEvent) => `${e.title}, ${eventDates(e)}`;
+
+/** Target must still exist and accept registrations at submit time, not only when the form was shown. */
+async function openTargetLabel(input: RegistrationInput): Promise<string | null> {
+  if (input.targetType === 'training') {
+    const group = await content.trainingGroupById(input.targetId);
+    return group?.registrationOpen ? `Treniruočių grupė: ${groupOption(group)}` : null;
+  }
+  const event = await content.eventById(input.targetId);
+  return event && canRegisterForEvent(event) ? `Varžybos: ${eventOption(event)}` : null;
+}
+
+const values: Record<string, string> = {};
+let errors: Record<string, string> = {};
+let formError: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  for (const [key, value] of data) if (typeof value === 'string') values[key] = value;
+
+  const token = values['cf-turnstile-response'] || null;
+  let human = false;
+  try {
+    human = await verifyTurnstile(env.TURNSTILE_SECRET_KEY, token, Astro.request.headers.get('CF-Connecting-IP'));
+    if (!human) formError = 'Patvirtinkite, kad nesate robotas, ir pateikite formą dar kartą.';
+  } catch (error) {
+    console.error('Turnstile verification unavailable', error);
+    formError = 'Nepavyko patikrinti formos. Pabandykite dar kartą po kelių minučių.';
+  }
+
+  const result = validateRegistration({ ...values, ...decodeTarget(values.target) }, now);
+  if (!result.ok) {
+    const { targetType, targetId, ...rest } = result.errors;
+    errors = { ...rest, ...(targetType || targetId ? { target: targetType ?? targetId } : {}) };
+  } else if (human) {
+    const targetLabel = await openTargetLabel(result.value);
+    if (!targetLabel) {
+      errors = { target: 'Registracija į pasirinktą grupę ar varžybas šiuo metu nevyksta. Pasirinkite kitą.' };
+    } else {
+      await new RegistrationStore(env.DB).create(result.value);
+      await sendRegistrationEmails(
+        emailSenderFor(env),
+        { registration: result.value, targetLabel, clubEmail: club.email, siteUrl: env.SITE_URL },
+        parseAdminEmails(env.ADMIN_EMAILS),
+      );
+      return Astro.redirect('/registracija?ok=1', 303);
+    }
+  }
+  Astro.response.status = 400;
+}
+
+const success = Astro.request.method === 'GET' && Astro.url.searchParams.get('ok') === '1';
+const selected = values.target ?? preselectedTarget(Astro.url.searchParams) ?? '';
+const hasTargets = openGroups.length + openEvents.length > 0;
+const errorList = Object.entries(errors);
+const checked = (name: string) => values[name] === 'on';
+const withdraw = club.email ? `Sutikimą galite bet kada atšaukti parašę ${club.email}.` : 'Sutikimą galite bet kada atšaukti parašę klubui.';
+const currentYear = now.getUTCFullYear();
+
+const FIELD_LABELS: Record<string, string> = {
+  target: 'Grupė arba varžybos',
+  childName: 'Vaiko vardas ir pavardė',
+  birthYear: 'Vaiko gimimo metai',
+  parentName: 'Jūsų vardas ir pavardė',
+  parentEmail: 'El. paštas',
+  parentPhone: 'Telefonas',
+  isGuardian: 'Tėvų ar globėjo patvirtinimas',
+  consentChildAgrees: 'Vaiko sutikimas',
+};
+---
+<PublicLayout title={success ? 'Registracija gauta' : 'Registracija'} description="Vaiko registracija į ŠBK Kaunas treniruotes ar klubo varžybas.">
+  {!success && hasTargets && (
+    <script slot="head" is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  )}
+
+  {success
+    ? (
+      <>
+        <PageHeader eyebrow="Registracija" title="Registracija" accent="gauta" />
+        <section class="section">
+          <div class="done frame" role="status">
+            <p class="lead">Ačiū. Jūsų registraciją gavome.</p>
+            <p>Patvirtinimą siunčiame nurodytu el. pašto adresu. Registraciją peržiūrėsime ir susisieksime su jumis.</p>
+            <div class="cluster">
+              <a class="btn btn--brick" href="/">Į pradžią</a>
+              <a class="btn btn--outline" href="/registracija">Registruoti kitą vaiką</a>
+            </div>
+          </div>
+        </section>
+      </>
+    )
+    : (
+      <>
+        <PageHeader
+          eyebrow="Registracija"
+          title="Registracija"
+          accent="į klubą"
+          lead="Užregistruokite vaiką į treniruočių grupę arba klubo varžybas. Formą pildo tėvai ar globėjai."
+        />
+        <section class="section">
+          {!hasTargets
+            ? (
+              <div class="empty">
+                <p>Šiuo metu registracija nevyksta. Sekite <a href="/naujienos">naujienas</a> arba <a href="/kontaktai">susisiekite su mumis</a>.</p>
+              </div>
+            )
+            : (
+              <form class="reg-form" method="post" action="/registracija" novalidate>
+                {(errorList.length > 0 || formError) && (
+                  <div class="error-summary" role="alert" tabindex="-1" id="klaidos">
+                    <h2 class="error-summary__title">Patikrinkite formą</h2>
+                    <ul>
+                      {formError && <li>{formError}</li>}
+                      {errorList.map(([name, message]) => (
+                        <li><a href={`#f-${name}`}>{FIELD_LABELS[name] ?? name}: {message}</a></li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <fieldset>
+                  <legend>Kur registruojate</legend>
+                  <div class:list={['field', { 'field--error': errors.target }]}>
+                    <label for="f-target">Grupė arba varžybos</label>
+                    {errors.target && <p class="error" id="f-target-error">{errors.target}</p>}
+                    <select id="f-target" name="target" required aria-invalid={errors.target ? 'true' : undefined} aria-describedby={errors.target ? 'f-target-error' : undefined}>
+                      <option value="" selected={!selected}>Pasirinkite</option>
+                      {openGroups.length > 0 && (
+                        <optgroup label="Treniruočių grupės">
+                          {openGroups.map((g) => {
+                            const v = encodeTarget('training', g.id);
+                            return <option value={v} selected={selected === v}>{groupOption(g)}</option>;
+                          })}
+                        </optgroup>
+                      )}
+                      {openEvents.length > 0 && (
+                        <optgroup label="Klubo varžybos">
+                          {openEvents.map((e) => {
+                            const v = encodeTarget('event', e.id);
+                            return <option value={v} selected={selected === v}>{eventOption(e)}</option>;
+                          })}
+                        </optgroup>
+                      )}
+                    </select>
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Vaikas</legend>
+                  <TextField name="childName" label="Vaiko vardas ir pavardė" value={values.childName} error={errors.childName} required maxlength={200} autocomplete="off" />
+                  <TextField
+                    name="birthYear"
+                    label="Vaiko gimimo metai"
+                    hint="Pvz., 2016. Visos gimimo datos nereikia."
+                    type="number"
+                    inputmode="numeric"
+                    min={1990}
+                    max={currentYear}
+                    value={values.birthYear}
+                    error={errors.birthYear}
+                    required
+                    hook="birth-year"
+                  />
+                </fieldset>
+
+                <fieldset>
+                  <legend>Tėvas, motina ar globėjas</legend>
+                  <TextField name="parentName" label="Jūsų vardas ir pavardė" value={values.parentName} error={errors.parentName} required maxlength={200} autocomplete="name" />
+                  <TextField name="parentEmail" label="El. paštas" type="email" value={values.parentEmail} error={errors.parentEmail} required maxlength={200} autocomplete="email" />
+                  <TextField name="parentPhone" label="Telefonas" type="tel" hint="Pvz., +370 600 00000" value={values.parentPhone} error={errors.parentPhone} required maxlength={20} autocomplete="tel" />
+                  <CheckField name="isGuardian" checked={checked('isGuardian')} error={errors.isGuardian} required>
+                    Esu vaiko tėvas, motina ar globėjas
+                  </CheckField>
+                </fieldset>
+
+                <fieldset>
+                  <legend>Pastabos</legend>
+                  <TextField
+                    name="notes"
+                    label="Pastabos"
+                    multiline
+                    maxlength={1000}
+                    value={values.notes}
+                    hint="Pvz., vaiko šachmatų patirtis ar klausimai treneriui. Prašome nerašyti informacijos apie vaiko sveikatą."
+                  />
+                </fieldset>
+
+                <fieldset>
+                  <legend>Sutikimai (neprivaloma)</legend>
+                  <p class="hint">Abu sutikimai atskiri ir neprivalomi. Be jų vaikas vis tiek gali lankyti treniruotes.</p>
+                  <CheckField name="consentPhotos" checked={checked('consentPhotos')}>
+                    Sutinku, kad klubas skelbtų vaiko nuotraukas iš treniruočių ir varžybų svetainėje ir klubo Facebook puslapyje, kol sutikimo neatšauksiu.
+                    <Fragment slot="hint">{withdraw}</Fragment>
+                  </CheckField>
+                  <CheckField name="consentResults" checked={checked('consentResults')}>
+                    Sutinku, kad prie varžybų rezultatų svetainėje ir klubo Facebook puslapyje būtų skelbiamas vaiko vardas ir pavardė, kol sutikimo neatšauksiu.
+                    <Fragment slot="hint">Be sutikimo rodome tik vardą ir pavardės pirmąją raidę. {withdraw}</Fragment>
+                  </CheckField>
+                  <div data-child-agree data-year={currentYear}>
+                    <CheckField name="consentChildAgrees" checked={checked('consentChildAgrees')} error={errors.consentChildAgrees}>
+                      Vaikas su tuo sutinka
+                      <Fragment slot="hint">Pažymėkite, jei vaikui 14-17 metų ir davėte bent vieną sutikimą: tokio amžiaus vaikas sutikimą duoda kartu su jumis.</Fragment>
+                    </CheckField>
+                  </div>
+                </fieldset>
+
+                <div class="submit">
+                  <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} data-language="lt"></div>
+                  <noscript><p class="hint">Apsaugai nuo šlamšto formai pateikti reikia įjungti JavaScript.</p></noscript>
+                  <p>Duomenis tvarkome treniruotėms organizuoti. Plačiau - <a href="/privatumas">Privatumo politika</a></p>
+                  <button class="btn btn--brick" type="submit">Pateikti registraciją</button>
+                </div>
+              </form>
+            )}
+        </section>
+      </>
+    )}
+</PublicLayout>
+
+<script>
+  // Shows the child-agreement checkbox only for 14-17 year olds; without JS it stays visible and the server decides.
+  const birthYear = document.querySelector<HTMLInputElement>('[data-birth-year]');
+  const agree = document.querySelector<HTMLElement>('[data-child-agree]');
+  if (birthYear && agree) {
+    const year = Number(agree.dataset.year);
+    const box = agree.querySelector<HTMLInputElement>('input[type=checkbox]');
+    const hasError = agree.querySelector('.error') !== null;
+    const update = () => {
+      const born = Number.parseInt(birthYear.value, 10);
+      const age = year - born;
+      const show = hasError || (Number.isInteger(born) && age >= 14 && age <= 17);
+      agree.hidden = !show;
+      if (!show && box) box.checked = false;
+    };
+    birthYear.addEventListener('input', update);
+    update();
+  }
+  document.getElementById('klaidos')?.focus();
+</script>
+
+<style>
+  .reg-form { max-width: 760px; display: flex; flex-direction: column; gap: 32px; }
+  .done { padding: 28px; max-width: 760px; display: flex; flex-direction: column; gap: 18px; }
+  .submit { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+</style>

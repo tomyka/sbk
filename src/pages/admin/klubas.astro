@@ -1,0 +1,55 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Field from '../../components/admin/Field.astro';
+import Flash from '../../components/admin/Flash.astro';
+import FormErrors from '../../components/admin/FormErrors.astro';
+import { AdminStore } from '../../data/admin';
+import type { ClubInfo } from '../../data/types';
+import { fieldsFromFormData, parseClubInfoForm, toFormFields, type FormErrors as Errors, type FormFields } from '../../domain/admin-forms';
+
+const store = new AdminStore(env.DB);
+let fields: FormFields = toFormFields({ ...(await store.clubInfo()) });
+let errors: Errors = {};
+
+if (Astro.request.method === 'POST') {
+  fields = fieldsFromFormData(await Astro.request.formData());
+  const result = parseClubInfoForm(fields);
+  if (result.ok) {
+    await store.saveClubInfo(result.values as unknown as ClubInfo);
+    return Astro.redirect('/admin/klubas?issaugota=1', 303);
+  }
+  errors = result.errors;
+}
+---
+<AdminLayout title="Klubo informacija">
+  <h1>Klubo informacija</h1>
+  <Flash />
+  <FormErrors errors={errors} />
+  <form method="post" class="edit">
+    <fieldset>
+      <legend>Apie klubą</legend>
+      <Field name="about" label="Klubo aprašymas" type="textarea" rows={10} fields={fields} errors={errors} hint="Rodomas pradžios ir Apie klubą puslapiuose. Pastraipas atskirkite tuščia eilute." />
+    </fieldset>
+    <fieldset>
+      <legend>Kontaktai</legend>
+      <Field name="address" label="Adresas" fields={fields} errors={errors} />
+      <div class="row">
+        <Field name="phone" label="Telefonas" fields={fields} errors={errors} />
+        <Field name="email" label="El. paštas" type="email" fields={fields} errors={errors} />
+      </div>
+      <Field name="facebookUrl" label="Facebook puslapis" type="url" fields={fields} errors={errors} />
+    </fieldset>
+    <fieldset>
+      <legend>Juridiniai duomenys</legend>
+      <p class="small muted" style="margin: 0">Naudojami privatumo politikoje.</p>
+      <div class="row">
+        <Field name="legalName" label="Juridinis pavadinimas" fields={fields} errors={errors} />
+        <Field name="legalCode" label="Įmonės kodas" fields={fields} errors={errors} />
+      </div>
+    </fieldset>
+    <div class="form-actions">
+      <button type="submit">Išsaugoti</button>
+    </div>
+  </form>
+</AdminLayout>

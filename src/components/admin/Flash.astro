@@ -1,0 +1,12 @@
+---
+/** Shows the confirmation carried by the POST-redirect-GET query parameter. */
+const MESSAGES: Record<string, string> = {
+  sukurta: 'Įrašas sukurtas.',
+  issaugota: 'Pakeitimai išsaugoti.',
+  istrinta: 'Įrašas ištrintas.',
+};
+
+const params = Astro.url.searchParams;
+const key = Object.keys(MESSAGES).find((k) => params.has(k));
+---
+{key && <p class="flash ok" role="status">{MESSAGES[key]}</p>}

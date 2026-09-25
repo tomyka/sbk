@@ -1,0 +1,56 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import PageHeader from '../../components/public/PageHeader.astro';
+import FilterLinks from '../../components/public/FilterLinks.astro';
+import PuzzleFrame from '../../components/public/PuzzleFrame.astro';
+import { PublicContent } from '../../data/content';
+import { DIFFICULTY_LABELS, type Difficulty } from '../../data/types';
+import { formatLongDate, isoDate, vilniusDate } from '../../domain/lt-date';
+
+const DIFFICULTIES = Object.keys(DIFFICULTY_LABELS) as Difficulty[];
+const requested = Astro.url.searchParams.get('sunkumas');
+const difficulty = DIFFICULTIES.find((d) => d === requested);
+
+const puzzles = await new PublicContent(env.DB, new Date()).puzzles({ difficulty });
+const options = [
+  { href: '/uzdaviniai', label: 'Visi', active: !difficulty },
+  ...DIFFICULTIES.map((d) => ({ href: `/uzdaviniai?sunkumas=${d}`, label: DIFFICULTY_LABELS[d], active: d === difficulty })),
+];
+---
+<PublicLayout title="Uždaviniai" description="ŠBK Kaunas šachmatų uždaviniai su sprendimais.">
+  <PageHeader eyebrow="Uždaviniai" title="Šachmatų" accent="uždaviniai" lead="Kas savaitę naujas uždavinys. Išspręskite ir pasitikrinkite atsakymą.">
+    <nav class="filters" aria-label="Uždavinių filtras">
+      <FilterLinks label="Sunkumas" options={options} />
+    </nav>
+  </PageHeader>
+
+  <section class="section" aria-labelledby="list-title">
+    <h2 id="list-title" class="visually-hidden">Uždavinių sąrašas{difficulty && `: ${DIFFICULTY_LABELS[difficulty]}`}</h2>
+    {puzzles.length > 0
+      ? (
+        <ol class="puzzles grid" style="--grid-min: 280px; --grid-gap: 40px">
+          {puzzles.map((p) => {
+            const date = vilniusDate(p.publishedAt);
+            return (
+              <li class="puzzle-card">
+                <PuzzleFrame fen={p.fen} compact label={`Uždavinio Nr. ${p.number} pozicija`} />
+                <h3 class="puzzle-card__title"><a href={`/uzdaviniai/${p.number}`}>Nr. {p.number}{p.title && ` · ${p.title}`}</a></h3>
+                <p>{p.task}</p>
+                <p class="muted">{DIFFICULTY_LABELS[p.difficulty]} · <time datetime={isoDate(date)}>{formatLongDate(date)}</time></p>
+              </li>
+            );
+          })}
+        </ol>
+      )
+      : <p class="empty">{difficulty ? 'Šio sunkumo uždavinių dar nėra.' : 'Uždavinių dar nėra.'}</p>}
+  </section>
+</PublicLayout>
+
+<style>
+  .puzzles { list-style: none; margin: 0; padding: 0; }
+  .puzzle-card { display: flex; flex-direction: column; gap: 10px; }
+  .puzzle-card__title { font-size: 1.3rem; margin-top: 8px; }
+  .puzzle-card__title a { color: var(--ink); }
+  .puzzle-card__title a:hover { color: var(--brick-dark); }
+</style>

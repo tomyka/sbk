@@ -1,0 +1,53 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import PageHeader from '../../components/public/PageHeader.astro';
+import EventPoster from '../../components/public/EventPoster.astro';
+import FilterLinks from '../../components/public/FilterLinks.astro';
+import { PublicContent } from '../../data/content';
+
+const params = Astro.url.searchParams;
+const past = params.get('laikas') === 'praejusios';
+const clubOnly = params.get('tipas') === 'klubo';
+
+const content = new PublicContent(env.DB, new Date());
+const events = past ? await content.pastEvents({ clubOnly }) : await content.upcomingEvents({ clubOnly });
+
+const href = (opts: { past: boolean; clubOnly: boolean }) => {
+  const q = new URLSearchParams();
+  if (opts.past) q.set('laikas', 'praejusios');
+  if (opts.clubOnly) q.set('tipas', 'klubo');
+  const s = q.toString();
+  return s ? `/varzybos?${s}` : '/varzybos';
+};
+const heading = past ? 'Praėjusios varžybos' : 'Artėjančios varžybos';
+---
+<PublicLayout title={heading} description="Klubo ir kitos šachmatų varžybos Lietuvoje.">
+  <PageHeader eyebrow="Afiša" title="Varžybos" lead="Klubo varžybos ir kiti šachmatų turnyrai Lietuvoje.">
+    <nav class="filters" aria-label="Varžybų filtrai">
+      <FilterLinks
+        label="Laikas"
+        options={[
+          { href: href({ past: false, clubOnly }), label: 'Artėjančios', active: !past },
+          { href: href({ past: true, clubOnly }), label: 'Praėjusios', active: past },
+        ]}
+      />
+      <FilterLinks
+        label="Rodyti"
+        options={[
+          { href: href({ past, clubOnly: false }), label: 'Visos', active: !clubOnly },
+          { href: href({ past, clubOnly: true }), label: 'Klubo', active: clubOnly },
+        ]}
+      />
+    </nav>
+  </PageHeader>
+
+  <section class="section" aria-labelledby="list-title">
+    <h2 id="list-title" class="visually-hidden">{heading}{clubOnly && ': tik klubo'}</h2>
+    {events.length > 0
+      ? <div class="grid">{events.map((e) => <EventPoster event={e} />)}</div>
+      : past
+        ? <p class="empty">Praėjusių varžybų nėra.</p>
+        : <p class="empty">Artėjančių varžybų nėra. <a href={href({ past: true, clubOnly })}>Žiūrėti praėjusias varžybas</a></p>}
+  </section>
+</PublicLayout>

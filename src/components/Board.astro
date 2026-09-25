@@ -1,0 +1,52 @@
+---
+import { boardSquares, parseFen } from '../domain/fen';
+import { sideToMoveLabel } from '../domain/side-to-move';
+
+interface Props {
+  fen: string;
+  size?: number;
+  label?: string;
+  coordinates?: boolean;
+  lightColor?: string;
+  darkColor?: string;
+}
+
+const { fen, size = 400, label, coordinates = true, lightColor = '#EFE6D8', darkColor = '#A87A5B' } = Astro.props;
+const parsed = parseFen(fen);
+if (!parsed.ok) throw new Error(`Board received invalid FEN: ${fen}`);
+const { position } = parsed;
+// The side to move sits at the bottom, as in a printed puzzle diagram.
+const squares = boardSquares(position, position.sideToMove);
+const cell = 100;
+const sideLabel = sideToMoveLabel(position.fen);
+---
+<svg
+  class="board"
+  viewBox="0 0 800 800"
+  width={size}
+  height={size}
+  role="img"
+  aria-label={label ?? `Šachmatų pozicija. ${sideLabel}.`}
+>
+  {squares.map((sq, i) => {
+    const x = (i % 8) * cell;
+    const y = Math.floor(i / 8) * cell;
+    const labelColor = sq.isLight ? darkColor : lightColor;
+    return (
+      <g>
+        <rect x={x} y={y} width={cell} height={cell} fill={sq.isLight ? lightColor : darkColor} />
+        {sq.piece && <image href={`/pieces/${sq.piece}.svg`} x={x} y={y} width={cell} height={cell} />}
+        {coordinates && sq.rankLabel && (
+          <text x={x + 6} y={y + 20} font-size="18" font-weight="700" fill={labelColor} font-family="sans-serif">{sq.rankLabel}</text>
+        )}
+        {coordinates && sq.fileLabel && (
+          <text x={x + cell - 16} y={y + cell - 8} font-size="18" font-weight="700" fill={labelColor} font-family="sans-serif">{sq.fileLabel}</text>
+        )}
+      </g>
+    );
+  })}
+</svg>
+
+<style>
+  .board { display: block; max-width: 100%; height: auto; }
+</style>

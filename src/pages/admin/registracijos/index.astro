@@ -1,0 +1,75 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import { AdminStore, RegistrationStore } from '../../../data/admin';
+import { loadRegistrationTargets } from '../../../data/registration-targets';
+import {
+  REGISTRATION_STATUS_LABELS, REGISTRATION_TARGET_LABELS, filterRegistrations, parseRegistrationFilter, targetKey,
+} from '../../../domain/registration-admin';
+import { formatVilniusDateTime } from '../../../domain/vilnius-time';
+
+const filter = parseRegistrationFilter(Astro.url.searchParams);
+const [targets, all] = await Promise.all([
+  loadRegistrationTargets(new AdminStore(env.DB)),
+  new RegistrationStore(env.DB).list({ status: filter.status }),
+]);
+const registrations = filterRegistrations(all, filter);
+const exportQuery = Astro.url.searchParams.toString();
+const selectedTarget = filter.target ? targetKey(filter.target) : '';
+---
+<AdminLayout title="Registracijos">
+  <div class="page-head">
+    <h1>Registracijos</h1>
+    <a class="btn secondary" href={`/admin/registracijos/eksportas.csv${exportQuery ? `?${exportQuery}` : ''}`}>Atsisiųsti CSV</a>
+  </div>
+  <Flash />
+  <form method="get" class="filters">
+    <div class="field">
+      <label for="f-busena">Būsena</label>
+      <select id="f-busena" name="busena">
+        <option value="">Visos</option>
+        {Object.entries(REGISTRATION_STATUS_LABELS).map(([value, label]) => (
+          <option value={value} selected={filter.status === value}>{label}</option>
+        ))}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-tikslas">Grupė arba varžybos</label>
+      <select id="f-tikslas" name="tikslas">
+        <option value="">Visos</option>
+        {(['training', 'event'] as const).map((type) => (
+          <optgroup label={REGISTRATION_TARGET_LABELS[type]}>
+            {targets.options.filter((o) => o.type === type).map((o) => (
+              <option value={targetKey(o)} selected={selectedTarget === targetKey(o)}>{o.name}</option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </div>
+    <button type="submit" class="secondary">Rodyti</button>
+    {exportQuery && <a href="/admin/registracijos">Išvalyti</a>}
+  </form>
+  <p class="small muted">Rasta: {registrations.length}</p>
+  <div class="table-wrap">
+    {registrations.length === 0 ? <p class="empty">Registracijų nėra.</p> : (
+      <table>
+        <thead><tr><th>Pateikta</th><th>Vaikas</th><th>Tikslas</th><th>Tėvai</th><th>Būsena</th></tr></thead>
+        <tbody>
+          {registrations.map((r) => (
+            <tr>
+              <td>{formatVilniusDateTime(r.createdAt)}</td>
+              <td><a href={`/admin/registracijos/${r.id}`}>{r.childName}</a><div class="small muted">{r.birthYear} m.</div></td>
+              <td>{targets.nameOf(r)}<div class="small muted">{REGISTRATION_TARGET_LABELS[r.targetType]}</div></td>
+              <td>{r.parentName}<div class="small muted">{r.parentPhone}</div></td>
+              <td>
+                <span class={`badge ${r.status}`}>{REGISTRATION_STATUS_LABELS[r.status]}</span>
+                {r.membershipEndedAt && <div class="small muted">Narystė baigta</div>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </div>
+</AdminLayout>

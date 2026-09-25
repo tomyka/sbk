@@ -1,0 +1,42 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import { publicationState } from '../../../domain/publishing';
+import { formatVilniusDateTime } from '../../../domain/vilnius-time';
+
+const now = new Date();
+const news = await new AdminStore(env.DB).list('news');
+---
+<AdminLayout title="Naujienos">
+  <div class="page-head">
+    <h1>Naujienos</h1>
+    <a class="btn" href="/admin/naujienos/naujas">Nauja naujiena</a>
+  </div>
+  <Flash />
+  <div class="table-wrap">
+    {news.length === 0 ? <p class="empty">Naujienų dar nėra.</p> : (
+      <table>
+        <thead><tr><th>Pavadinimas</th><th>Skelbimo data</th><th>Nuotrauka</th><th>Būsena</th><th></th></tr></thead>
+        <tbody>
+          {news.map((n) => (
+            <tr>
+              <td><a href={`/admin/naujienos/${n.id}`}>{n.title}</a><div class="small muted">{n.summary}</div></td>
+              <td>{formatVilniusDateTime(n.publishedAt)}</td>
+              <td>{n.imageKey ? 'Yra' : '-'}</td>
+              <td><StateBadge item={n} now={now} /></td>
+              <td class="actions">
+                <a href={`/admin/naujienos/${n.id}`}>Redaguoti</a>
+                {publicationState(n, now) === 'published'
+                  ? <a href={`/naujienos/${n.slug}`} target="_blank" rel="noopener">Atidaryti svetainėje</a>
+                  : <a href={`/admin/naujienos/${n.id}#perziura`}>Peržiūrėti</a>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </div>
+</AdminLayout>

@@ -1,0 +1,94 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import PageHeader from '../components/public/PageHeader.astro';
+import { PublicContent } from '../data/content';
+import { CONSENT_VERSION } from '../domain/registration';
+
+const club = await new PublicContent(env.DB, new Date()).clubInfo();
+const controller = club.legalName ?? 'ŠBK Kaunas';
+const email = club.email;
+---
+<PublicLayout title="Privatumo politika" description="Kaip ŠBK Kaunas tvarko registracijos formoje pateiktus asmens duomenis.">
+  <PageHeader eyebrow="Duomenų apsauga" title="Privatumo" accent="politika" lead="Paprastai apie tai, kokius duomenis renkame, kam jų reikia ir kiek laiko juos saugome." />
+
+  <div class="section">
+    <div class="prose policy">
+      <section aria-labelledby="p-valdytojas">
+        <h2 id="p-valdytojas">Kas tvarko duomenis</h2>
+        <p>
+          Duomenų valdytojas yra {controller}{club.legalCode && <>, juridinio asmens kodas {club.legalCode}</>}{club.address && <>, adresas {club.address}</>}.
+          {email && <> Klausimais dėl duomenų rašykite <a href={`mailto:${email}`}>{email}</a>.</>}
+        </p>
+      </section>
+
+      <section aria-labelledby="p-duomenys">
+        <h2 id="p-duomenys">Kokius duomenis renkame</h2>
+        <p>Registracijos formoje prašome tik to, ko reikia treniruotėms ir varžyboms organizuoti:</p>
+        <ul>
+          <li>vaiko vardo, pavardės ir gimimo metų (ne visos gimimo datos ir ne asmens kodo);</li>
+          <li>tėvo, motinos ar globėjo vardo, el. pašto adreso ir telefono numerio;</li>
+          <li>jūsų pastabų, jei jas parašote (prašome nerašyti informacijos apie sveikatą);</li>
+          <li>jūsų pasirinkimų dėl nuotraukų ir vardo skelbimo, jų datos ir formuluotės versijos.</li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="p-tikslai">
+        <h2 id="p-tikslai">Kam naudojame duomenis ir kuo remiamės</h2>
+        <ul>
+          <li><strong>Registracija, treniruotės ir varžybos.</strong> Duomenys reikalingi, kad galėtume priimti vaiką į grupę ar varžybas ir su jumis susisiekti. Pagrindas - sutarties sudarymas ir vykdymas (BDAR 6 str. 1 d. b p.).</li>
+          <li><strong>Vaiko nuotraukų skelbimas</strong> svetainėje ir klubo Facebook puslapyje. Pagrindas - jūsų sutikimas (BDAR 6 str. 1 d. a p.).</li>
+          <li><strong>Vaiko vardo ir pavardės skelbimas prie varžybų rezultatų.</strong> Pagrindas - jūsų sutikimas. Be sutikimo rodome tik vardą ir pavardės pirmąją raidę, pvz., „Jonas J.“.</li>
+        </ul>
+        <p>Abu sutikimai yra atskiri ir neprivalomi: jų nedavus vaikas vis tiek gali lankyti treniruotes. Jei vaikui 14-17 metų, sutikimą duodate kartu su vaiku. Sutikimą galite bet kada atšaukti{email ? <> parašę <a href={`mailto:${email}`}>{email}</a></> : <> parašę klubui</>}; atšaukimas negalioja tam, kas buvo paskelbta anksčiau, tačiau atšaukus sutikimą nuotraukas pašaliname per 30 dienų.</p>
+      </section>
+
+      <section aria-labelledby="p-gavejai">
+        <h2 id="p-gavejai">Kas dar gali matyti duomenis</h2>
+        <p>Duomenis mato tik klubo administratoriai. Svetainei veikti naudojame šias paslaugas, kurios duomenis tvarko mūsų pavedimu:</p>
+        <ul>
+          <li><strong>Cloudflare</strong> - svetainės talpinimas, duomenų bazė, nuotraukų saugykla, apsauga nuo šlamšto (Turnstile) ir administratorių prisijungimas;</li>
+          <li><strong>Resend</strong> - el. laiškų, pavyzdžiui, registracijos patvirtinimo, siuntimas.</li>
+        </ul>
+        <p>Šios įmonės gali tvarkyti duomenis ir už Europos ekonominės erdvės ribų. Tokiu atveju taikomos Europos Komisijos patvirtintos apsaugos priemonės, pavyzdžiui, standartinės sutarčių sąlygos. Duomenų neparduodame ir reklamai nenaudojame.</p>
+      </section>
+
+      <section aria-labelledby="p-terminai">
+        <h2 id="p-terminai">Kiek laiko saugome</h2>
+        <ul>
+          <li>Nepatvirtintas ir atmestas registracijas ištriname po 6 mėnesių nuo pateikimo.</li>
+          <li>Klubo narių duomenis saugome narystės metu ir ištriname praėjus 1 metams po narystės pabaigos.</li>
+          <li>Sutikimai galioja, kol jų neatšaukiate.</li>
+        </ul>
+        <p>Senus įrašus sistema ištrina automatiškai kiekvieną dieną.</p>
+      </section>
+
+      <section aria-labelledby="p-teises">
+        <h2 id="p-teises">Jūsų teisės</h2>
+        <p>Jūs galite:</p>
+        <ul>
+          <li>sužinoti, kokius duomenis apie jus ir vaiką turime, ir gauti jų kopiją;</li>
+          <li>paprašyti ištaisyti netikslius duomenis;</li>
+          <li>paprašyti duomenis ištrinti arba apriboti jų tvarkymą;</li>
+          <li>nesutikti su duomenų tvarkymu ir paprašyti perkelti duomenis;</li>
+          <li>bet kada atšaukti duotą sutikimą.</li>
+        </ul>
+        <p>Norėdami pasinaudoti teisėmis, parašykite {email ? <a href={`mailto:${email}`}>{email}</a> : 'klubui'}. Atsakysime ne vėliau kaip per vieną mėnesį.</p>
+        <p>Jei manote, kad duomenis tvarkome netinkamai, galite pateikti skundą Valstybinei duomenų apsaugos inspekcijai: <a href="https://vdai.lrv.lt" rel="noopener">vdai.lrv.lt</a>.</p>
+      </section>
+
+      <section aria-labelledby="p-slapukai">
+        <h2 id="p-slapukai">Slapukai</h2>
+        <p>Naudojame tik būtinus slapukus: administratorių prisijungimo sesijos slapuką (Cloudflare Access) ir Cloudflare apsaugos priemones registracijos formoje, kurios padeda atskirti žmones nuo automatinių programų. Analitikos ir reklamos slapukų nenaudojame, todėl slapukų sutikimo juostos nėra. Šriftai įkeliami iš mūsų pačių serverio.</p>
+      </section>
+
+      <p class="muted">Sutikimų formuluočių versija: {CONSENT_VERSION}.</p>
+    </div>
+  </div>
+</PublicLayout>
+
+<style>
+  .policy section + section { margin-top: 2.2em; }
+  .policy h2 { margin-top: 0; margin-bottom: 0.6em; }
+  .policy li + li { margin-top: 0.4em; }
+</style>

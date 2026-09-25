@@ -1,0 +1,81 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../../layouts/PublicLayout.astro';
+import RichText from '../../components/public/RichText.astro';
+import { PublicContent } from '../../data/content';
+import { EVENT_KIND_LABELS, TIME_CONTROL_LABELS } from '../../data/types';
+import { formatDateRange, parseIsoDate, posterDate } from '../../domain/lt-date';
+import { canRegisterForEvent } from '../../domain/registration-target';
+
+const content = new PublicContent(env.DB, new Date());
+const event = Astro.params.slug ? await content.eventBySlug(Astro.params.slug) : null;
+if (!event) return Astro.rewrite('/404');
+
+const start = parseIsoDate(event.startsOn);
+const end = event.endsOn ? parseIsoDate(event.endsOn) : null;
+const poster = posterDate(start, end);
+const isClub = event.kind === 'club';
+---
+<PublicLayout title={event.title} description={`${event.title}, ${formatDateRange(start, end)}, ${event.venue}.`}>
+  <article>
+    <header class:list={['event-head', isClub ? 'event-head--club' : 'event-head--external']}>
+      <div class="event-head__inner">
+        <p class="tag">{EVENT_KIND_LABELS[event.kind]}</p>
+        <p class="date" aria-hidden="true"><span class="date__month">{poster.monthLine}</span><span class="date__day">{poster.day}</span></p>
+        <h1>{event.title}</h1>
+      </div>
+    </header>
+
+    <div class="section event-body">
+      <dl class="facts">
+        <dt>Data</dt><dd>{formatDateRange(start, end)}</dd>
+        <dt>Vieta</dt><dd>{event.venue}</dd>
+        {event.timeControl && <><dt>Rūšis</dt><dd>{TIME_CONTROL_LABELS[event.timeControl]}</dd></>}
+        {event.ageGroup && <><dt>Amžius</dt><dd>{event.ageGroup}</dd></>}
+      </dl>
+
+      <RichText text={event.description} />
+
+      <div class="cluster">
+        {canRegisterForEvent(event) && (
+          <a class="btn btn--brick" href={`/registracija?varzybos=${event.id}`}>Registruotis į varžybas</a>
+        )}
+        {event.regulationsUrl && <a class="btn btn--outline" href={event.regulationsUrl} rel="noopener">Nuostatai</a>}
+        {event.resultsUrl && <a class="btn btn--outline" href={event.resultsUrl} rel="noopener">Rezultatai chess-results.com</a>}
+      </div>
+
+      <p><a class="back" href="/varzybos">Visos varžybos</a></p>
+    </div>
+  </article>
+</PublicLayout>
+
+<style>
+  .event-head { padding: 40px var(--gutter); border-bottom: 10px double var(--brick); }
+  .event-head__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 28px 24px;
+    max-width: 900px;
+  }
+  .event-head--club .event-head__inner { background: var(--brick); color: var(--plaster); outline: 2px solid var(--plaster); outline-offset: -12px; padding: 36px; }
+  .event-head--external .event-head__inner { border: 3px solid var(--ink); outline: 2px solid var(--ink); outline-offset: -12px; padding: 36px; }
+  .tag {
+    align-self: flex-start;
+    padding: 6px 10px;
+    font-family: var(--font-head);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .event-head--club .tag { background: var(--ochre); color: var(--ink); }
+  .event-head--external .tag { background: var(--teal); color: var(--plaster); }
+  .date { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-head); }
+  .date__month { letter-spacing: 0.22em; text-transform: uppercase; }
+  .date__day { font-size: clamp(4rem, 14vw, 6rem); font-weight: 700; line-height: 0.9; }
+  .event-head--external .date__day { color: var(--teal); }
+  h1 { font-size: clamp(2rem, 6vw, 3.5rem); }
+  .event-body { display: flex; flex-direction: column; gap: 28px; }
+  .back { display: inline-flex; align-items: center; min-height: 44px; }
+</style>

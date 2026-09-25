@@ -1,0 +1,103 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DeleteConfirm from '../../../components/admin/DeleteConfirm.astro';
+import Field from '../../../components/admin/Field.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import FormErrors from '../../../components/admin/FormErrors.astro';
+import PublicationFields from '../../../components/admin/PublicationFields.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import {
+  fieldsFromFormData, parseIdParam, parseTrainingGroupForm, toFormFields,
+  type FormErrors as Errors, type FormFields,
+} from '../../../domain/admin-forms';
+import { publicationState } from '../../../domain/publishing';
+import { utcToVilniusLocal } from '../../../domain/vilnius-time';
+
+const LIST = '/admin/grupes';
+const store = new AdminStore(env.DB);
+const now = new Date();
+const idParam = parseIdParam(Astro.params.id);
+if (!idParam) return new Response('Nerasta', { status: 404 });
+const existing = idParam.kind === 'existing' ? await store.get('training_groups', idParam.id) : null;
+if (idParam.kind === 'existing' && !existing) return new Response('Nerasta', { status: 404 });
+const coaches = await store.list('coaches');
+
+let fields: FormFields = existing
+  ? toFormFields({ ...existing })
+  : { registrationOpen: 'on', sortOrder: '0', status: 'draft', publishedAt: utcToVilniusLocal(now.toISOString()) };
+let errors: Errors = {};
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  if (data.get('_action') === 'delete') {
+    if (existing) await store.remove('training_groups', existing.id);
+    return Astro.redirect(`${LIST}?istrinta=1`, 303);
+  }
+  fields = fieldsFromFormData(data);
+  const result = parseTrainingGroupForm(fields, now, coaches.map((c) => c.id));
+  if (result.ok) {
+    const id = await store.save('training_groups', existing?.id, result.values);
+    return Astro.redirect(`${LIST}/${id}?${existing ? 'issaugota' : 'sukurta'}=1`, 303);
+  }
+  errors = result.errors;
+}
+
+const coachOptions = [{ value: '', label: 'Nepriskirtas' }, ...coaches.map((c) => ({ value: String(c.id), label: c.name }))];
+const coach = existing?.coachId ? coaches.find((c) => c.id === existing.coachId) : undefined;
+---
+<AdminLayout title={existing ? existing.name : 'Nauja grupė'}>
+  <a class="back" href={LIST}>Visos grupės</a>
+  <div class="page-head">
+    <h1>{existing ? existing.name : 'Nauja treniruočių grupė'}</h1>
+    {existing && <StateBadge item={existing} now={now} />}
+  </div>
+  <Flash />
+  <FormErrors errors={errors} />
+  {existing && publicationState(existing, now) === 'published' && (
+    <p class="small">Rodoma puslapyje <a href="/treniruotes" target="_blank" rel="noopener">Treniruotės</a>.</p>
+  )}
+
+  <form method="post" class="edit">
+    <fieldset>
+      <legend>Grupė</legend>
+      <div class="row">
+        <Field name="name" label="Pavadinimas" required fields={fields} errors={errors} placeholder="Vaikai 8-12 m." />
+        <Field name="ageRange" label="Amžius" fields={fields} errors={errors} placeholder="8-12 m." />
+      </div>
+      <div class="row">
+        <Field name="schedule" label="Tvarkaraštis" required fields={fields} errors={errors} placeholder="Pr, Tr 17:00-18:30" />
+        <Field name="price" label="Kaina" required fields={fields} errors={errors} placeholder="40 €/mėn." />
+      </div>
+      <div class="row">
+        <Field name="venue" label="Vieta" fields={fields} errors={errors} />
+        <Field name="coachId" label="Treneris" type="select" options={coachOptions} fields={fields} errors={errors} />
+      </div>
+      <Field name="registrationOpen" label="Registracija atidaryta" type="checkbox" fields={fields} errors={errors} />
+      <Field name="sortOrder" label="Eilės numeris" type="number" fields={fields} errors={errors} hint="Mažesnis numeris rodomas pirmiau." />
+    </fieldset>
+    <PublicationFields fields={fields} errors={errors} />
+    <div class="form-actions">
+      <button type="submit">{existing ? 'Išsaugoti' : 'Sukurti'}</button>
+      <a href={LIST}>Atšaukti</a>
+    </div>
+  </form>
+
+  {existing && (
+    <section class="preview" id="perziura">
+      <h2>Peržiūra</h2>
+      <h3>{existing.name}</h3>
+      <dl class="facts">
+        {existing.ageRange && <><dt>Amžius</dt><dd>{existing.ageRange}</dd></>}
+        <dt>Laikas</dt><dd>{existing.schedule}</dd>
+        <dt>Kaina</dt><dd>{existing.price}</dd>
+        {existing.venue && <><dt>Vieta</dt><dd>{existing.venue}</dd></>}
+        {coach && <><dt>Treneris</dt><dd>{coach.name}</dd></>}
+        <dt>Registracija</dt><dd>{existing.registrationOpen ? 'Atidaryta' : 'Uždaryta'}</dd>
+      </dl>
+    </section>
+  )}
+
+  {existing && <DeleteConfirm what="grupę" warning="Grupė bus ištrinta visam laikui. Esamos registracijos į ją liks, bet be grupės pavadinimo." />}
+</AdminLayout>

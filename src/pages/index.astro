@@ -1,0 +1,153 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import HeroArch from '../components/public/HeroArch.astro';
+import Porthole from '../components/public/Porthole.astro';
+import CoachCard from '../components/public/CoachCard.astro';
+import GroupCard from '../components/public/GroupCard.astro';
+import EventPoster from '../components/public/EventPoster.astro';
+import NewsCard from '../components/public/NewsCard.astro';
+import PuzzleFrame from '../components/public/PuzzleFrame.astro';
+import { PublicContent } from '../data/content';
+import { DIFFICULTY_LABELS } from '../data/types';
+import { firstParagraph } from '../domain/basic-markdown';
+
+const content = new PublicContent(env.DB, new Date());
+const [club, coaches, groups, events, puzzle, news] = await Promise.all([
+  content.clubInfo(),
+  content.coaches(),
+  content.trainingGroups(),
+  content.upcomingEvents({ clubOnly: false, limit: 3 }),
+  content.latestPuzzle(),
+  content.news(3),
+]);
+const aboutTeaser = firstParagraph(club.about);
+const trainingVenue = groups.find((g) => g.venue)?.venue ?? club.address;
+---
+<PublicLayout>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__text">
+      <p class="eyebrow">Šachmatų klubas Kaune</p>
+      <h1 id="hero-title" class="hero__title">Šachmatai <span>Kaune</span></h1>
+      <div class="bars" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="lead">Treniruotės vaikams ir jaunimui. Mąstymas, kantrybė ir draugai prie lentos.</p>
+      <div class="cluster">
+        <a class="btn btn--brick" href="/registracija">Registruotis į treniruotę</a>
+        <a class="btn btn--outline" href="/treniruotes">Tvarkaraštis</a>
+      </div>
+    </div>
+    <HeroArch />
+  </section>
+
+  <section class="section about" aria-labelledby="apie-title">
+    <Porthole imageKey={null} alt="" shape="circle" size="lg" piece="dn" />
+    <div class="stack">
+      <p class="eyebrow">Apie klubą</p>
+      <h2 id="apie-title" class="h2">ŠBK Kaunas</h2>
+      {aboutTeaser && <p class="lead">{aboutTeaser}</p>}
+      <a href="/apie" class="more">Daugiau apie klubą ir trenerius</a>
+    </div>
+  </section>
+
+  {coaches.length > 0 && (
+    <section class="section section--flush" aria-label="Treneriai">
+      <div class="grid" style="--grid-min: 300px; --grid-gap: 40px">
+        {coaches.map((c) => <CoachCard coach={c} />)}
+      </div>
+    </section>
+  )}
+
+  <section class="section section--teal" aria-labelledby="treniruotes-title">
+    <div class="section-head">
+      <h2 id="treniruotes-title" class="h2">Treniruotės</h2>
+      {trainingVenue && <p>{trainingVenue}</p>}
+    </div>
+    {groups.length > 0
+      ? <div class="grid">{groups.map((g, i) => <GroupCard group={g} index={i} />)}</div>
+      : <p>Treniruočių grupių informacija ruošiama.</p>}
+    <div class="cluster section-foot">
+      <a class="btn btn--ochre" href="/registracija">Registruotis į treniruotę</a>
+      <a href="/treniruotes">Visos grupės ir tvarkaraštis</a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="varzybos-title">
+    <div class="section-head">
+      <div class="stack" style="--stack: 10px">
+        <p class="eyebrow">Afiša</p>
+        <h2 id="varzybos-title" class="h2">Varžybos</h2>
+      </div>
+      <a href="/varzybos">Visos varžybos</a>
+    </div>
+    {events.length > 0
+      ? <div class="grid">{events.map((e) => <EventPoster event={e} />)}</div>
+      : <p class="empty">Artėjančių varžybų nėra. <a href="/varzybos?laikas=praejusios">Praėjusios varžybos</a></p>}
+  </section>
+
+  {puzzle && (
+    <section class="section puzzle-wrap" aria-labelledby="uzdavinys-title">
+      <div class="puzzle">
+        <PuzzleFrame fen={puzzle.fen} compact />
+        <div class="stack puzzle__text">
+          <p class="eyebrow">Savaitės uždavinys</p>
+          <h2 id="uzdavinys-title" class="puzzle__title">{puzzle.task}</h2>
+          <p>Nr. {puzzle.number} · {DIFFICULTY_LABELS[puzzle.difficulty]}</p>
+          <a class="btn btn--ochre puzzle__cta" href={`/uzdaviniai/${puzzle.number}`}>Spręsti<span class="visually-hidden"> uždavinį Nr. {puzzle.number}</span></a>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="section news" aria-labelledby="naujienos-title">
+    <div class="section-head">
+      <h2 id="naujienos-title" class="h2">Naujienos</h2>
+      <a href="/naujienos">Visos naujienos</a>
+    </div>
+    {news.length > 0
+      ? <div class="grid" style="--grid-gap: 32px">{news.map((n) => <NewsCard item={n} />)}</div>
+      : <p class="empty">Naujienų dar nėra.</p>}
+  </section>
+</PublicLayout>
+
+<style>
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    align-items: center;
+    padding: 40px var(--gutter) 48px;
+    border-bottom: 10px double var(--brick);
+  }
+  .hero__text { display: flex; flex-direction: column; gap: 22px; width: 100%; }
+  .hero__title { font-size: clamp(3.4rem, 11vw, 6.5rem); line-height: 0.88; }
+  .hero__title span { display: block; color: var(--brick); }
+  @media (min-width: 1000px) {
+    .hero { flex-direction: row; justify-content: space-between; padding-top: 80px; padding-bottom: 88px; gap: 56px; }
+  }
+
+  .about { display: flex; flex-direction: column; gap: 32px; align-items: center; }
+  @media (min-width: 760px) { .about { flex-direction: row; gap: 64px; } }
+  .about .more, .section-head a, .section-foot a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+
+  .section-foot { margin-top: 36px; }
+
+  .puzzle {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    align-items: center;
+    padding: 36px 24px;
+    background: var(--ink);
+    color: var(--plaster);
+    outline: 4px solid var(--ochre);
+    outline-offset: -14px;
+    --focus: var(--ochre);
+  }
+  .puzzle :global(.pframe__notch) { background: var(--ink); }
+  .puzzle .eyebrow { color: var(--ochre); }
+  .puzzle__title { font-size: clamp(1.6rem, 4vw, 2.5rem); }
+  .puzzle__cta { align-self: flex-start; }
+  @media (min-width: 760px) {
+    .puzzle { flex-direction: row; padding: 48px; gap: 48px; }
+  }
+</style>

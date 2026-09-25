@@ -1,0 +1,46 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import { publicationState } from '../../../domain/publishing';
+
+const now = new Date();
+const store = new AdminStore(env.DB);
+const [groups, coaches] = await Promise.all([store.list('training_groups'), store.list('coaches')]);
+const coachName = new Map(coaches.map((c) => [c.id, c.name]));
+---
+<AdminLayout title="Treniruočių grupės">
+  <div class="page-head">
+    <h1>Treniruočių grupės</h1>
+    <a class="btn" href="/admin/grupes/naujas">Nauja grupė</a>
+  </div>
+  <Flash />
+  <div class="table-wrap">
+    {groups.length === 0 ? <p class="empty">Grupių dar nėra.</p> : (
+      <table>
+        <thead><tr><th>Eilė</th><th>Grupė</th><th>Tvarkaraštis</th><th>Kaina</th><th>Treneris</th><th>Registracija</th><th>Būsena</th><th></th></tr></thead>
+        <tbody>
+          {groups.map((g) => (
+            <tr>
+              <td>{g.sortOrder}</td>
+              <td><a href={`/admin/grupes/${g.id}`}>{g.name}</a>{g.ageRange && <div class="small muted">{g.ageRange}</div>}</td>
+              <td>{g.schedule}</td>
+              <td>{g.price}</td>
+              <td>{g.coachId ? coachName.get(g.coachId) ?? '-' : '-'}</td>
+              <td>{g.registrationOpen ? 'Atidaryta' : 'Uždaryta'}</td>
+              <td><StateBadge item={g} now={now} /></td>
+              <td class="actions">
+                <a href={`/admin/grupes/${g.id}`}>Redaguoti</a>
+                {publicationState(g, now) === 'published'
+                  ? <a href="/treniruotes" target="_blank" rel="noopener">Atidaryti svetainėje</a>
+                  : <a href={`/admin/grupes/${g.id}#perziura`}>Peržiūrėti</a>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </div>
+</AdminLayout>

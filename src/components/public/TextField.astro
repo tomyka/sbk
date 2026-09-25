@@ -1,0 +1,45 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props {
+  name: string;
+  label: string;
+  value?: string;
+  error?: string;
+  hint?: string;
+  type?: 'text' | 'email' | 'tel' | 'number';
+  multiline?: boolean;
+  required?: boolean;
+  autocomplete?: HTMLAttributes<'input'>['autocomplete'];
+  inputmode?: HTMLAttributes<'input'>['inputmode'];
+  min?: number;
+  max?: number;
+  maxlength?: number;
+  /** Extra data attribute hook for the page script. */
+  hook?: string;
+}
+
+const {
+  name, label, value = '', error, hint, type = 'text', multiline = false, required = false,
+  autocomplete, inputmode, min, max, maxlength, hook,
+} = Astro.props;
+const id = `f-${name}`;
+const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+const common = {
+  id,
+  name,
+  required,
+  'aria-invalid': error ? ('true' as const) : undefined,
+  'aria-describedby': describedBy,
+  maxlength,
+  ...(hook ? { [`data-${hook}`]: '' } : {}),
+};
+---
+<div class:list={['field', { 'field--error': error }]}>
+  <label for={id}>{label}{!required && <span class="optional"> (neprivaloma)</span>}</label>
+  {hint && <p class="hint" id={`${id}-hint`}>{hint}</p>}
+  {error && <p class="error" id={`${id}-error`}>{error}</p>}
+  {multiline
+    ? <textarea {...common} rows="4">{value}</textarea>
+    : <input {...common} type={type} value={value} autocomplete={autocomplete} inputmode={inputmode} min={min} max={max} />}
+</div>

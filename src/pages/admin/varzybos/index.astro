@@ -1,0 +1,43 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import { EVENT_KIND_LABELS } from '../../../data/types';
+import { publicationState } from '../../../domain/publishing';
+
+const now = new Date();
+const events = await new AdminStore(env.DB).list('events');
+---
+<AdminLayout title="Varžybos">
+  <div class="page-head">
+    <h1>Varžybos</h1>
+    <a class="btn" href="/admin/varzybos/naujas">Naujos varžybos</a>
+  </div>
+  <Flash />
+  <div class="table-wrap">
+    {events.length === 0 ? <p class="empty">Varžybų dar nėra.</p> : (
+      <table>
+        <thead><tr><th>Pavadinimas</th><th>Data</th><th>Tipas</th><th>Registracija</th><th>Būsena</th><th></th></tr></thead>
+        <tbody>
+          {events.map((e) => (
+            <tr>
+              <td><a href={`/admin/varzybos/${e.id}`}>{e.title}</a><div class="small muted">{e.venue}</div></td>
+              <td>{e.startsOn}{e.endsOn && e.endsOn !== e.startsOn ? ` - ${e.endsOn}` : ''}</td>
+              <td>{EVENT_KIND_LABELS[e.kind]}</td>
+              <td>{e.kind === 'club' ? (e.registrationOpen ? 'Atidaryta' : 'Uždaryta') : '-'}</td>
+              <td><StateBadge item={e} now={now} /></td>
+              <td class="actions">
+                <a href={`/admin/varzybos/${e.id}`}>Redaguoti</a>
+                {publicationState(e, now) === 'published'
+                  ? <a href={`/varzybos/${e.slug}`} target="_blank" rel="noopener">Atidaryti svetainėje</a>
+                  : <a href={`/admin/varzybos/${e.id}#perziura`}>Peržiūrėti</a>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </div>
+</AdminLayout>

@@ -1,0 +1,115 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DeleteConfirm from '../../../components/admin/DeleteConfirm.astro';
+import Field from '../../../components/admin/Field.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import FormErrors from '../../../components/admin/FormErrors.astro';
+import PublicationFields from '../../../components/admin/PublicationFields.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import { EVENT_KIND_LABELS, TIME_CONTROL_LABELS } from '../../../data/types';
+import {
+  eventSlugBase, fieldsFromFormData, parseEventForm, parseIdParam, toFormFields, uniqueSlug,
+  type FormErrors as Errors, type FormFields,
+} from '../../../domain/admin-forms';
+import { publicationState } from '../../../domain/publishing';
+import { utcToVilniusLocal } from '../../../domain/vilnius-time';
+
+const LIST = '/admin/varzybos';
+const store = new AdminStore(env.DB);
+const now = new Date();
+const idParam = parseIdParam(Astro.params.id);
+if (!idParam) return new Response('Nerasta', { status: 404 });
+const existing = idParam.kind === 'existing' ? await store.get('events', idParam.id) : null;
+if (idParam.kind === 'existing' && !existing) return new Response('Nerasta', { status: 404 });
+
+let fields: FormFields = existing
+  ? toFormFields({ ...existing })
+  : { kind: 'club', status: 'draft', publishedAt: utcToVilniusLocal(now.toISOString()) };
+let errors: Errors = {};
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  if (data.get('_action') === 'delete') {
+    if (existing) await store.remove('events', existing.id);
+    return Astro.redirect(`${LIST}?istrinta=1`, 303);
+  }
+  fields = fieldsFromFormData(data);
+  const result = parseEventForm(fields, now);
+  if (result.ok) {
+    // The slug is fixed at creation so shared links keep working after edits.
+    const slug = existing?.slug
+      ?? (await uniqueSlug(eventSlugBase(String(result.values.title), String(result.values.startsOn)), (s) => store.slugTaken('events', s)));
+    const id = await store.save('events', existing?.id, { ...result.values, slug });
+    return Astro.redirect(`${LIST}/${id}?${existing ? 'issaugota' : 'sukurta'}=1`, 303);
+  }
+  errors = result.errors;
+}
+
+const kindOptions = Object.entries(EVENT_KIND_LABELS).map(([value, label]) => ({ value, label }));
+const timeOptions = [{ value: '', label: 'Nenurodyta' }, ...Object.entries(TIME_CONTROL_LABELS).map(([value, label]) => ({ value, label }))];
+const state = existing ? publicationState(existing, now) : null;
+---
+<AdminLayout title={existing ? existing.title : 'Naujos varžybos'}>
+  <a class="back" href={LIST}>Visos varžybos</a>
+  <div class="page-head">
+    <h1>{existing ? existing.title : 'Naujos varžybos'}</h1>
+    {existing && <StateBadge item={existing} now={now} />}
+  </div>
+  <Flash />
+  <FormErrors errors={errors} />
+  {existing && (
+    <p class="small muted">
+      Adresas: /varzybos/{existing.slug}
+      {state === 'published' && <> - <a href={`/varzybos/${existing.slug}`} target="_blank" rel="noopener">atidaryti svetainėje</a></>}
+    </p>
+  )}
+
+  <form method="post" class="edit">
+    <fieldset>
+      <legend>Varžybos</legend>
+      <Field name="title" label="Pavadinimas" required fields={fields} errors={errors} />
+      <div class="row">
+        <Field name="kind" label="Tipas" type="select" options={kindOptions} fields={fields} errors={errors} />
+        <Field name="timeControl" label="Kontrolė" type="select" options={timeOptions} fields={fields} errors={errors} />
+      </div>
+      <div class="row">
+        <Field name="startsOn" label="Pradžia" type="date" required fields={fields} errors={errors} />
+        <Field name="endsOn" label="Pabaiga" type="date" fields={fields} errors={errors} hint="Vienos dienos varžyboms palikite tuščią." />
+      </div>
+      <Field name="venue" label="Vieta" required fields={fields} errors={errors} />
+      <Field name="ageGroup" label="Amžiaus grupė" fields={fields} errors={errors} placeholder="pvz., Iki 14 m." />
+      <Field name="description" label="Aprašymas" type="textarea" fields={fields} errors={errors} />
+      <Field name="registrationOpen" label="Registracija svetainėje atidaryta" type="checkbox" fields={fields} errors={errors} hint="Tik klubo varžyboms." />
+      <Field name="regulationsUrl" label="Nuostatų nuoroda" type="url" fields={fields} errors={errors} />
+      <Field name="resultsUrl" label="Rezultatų nuoroda" type="url" fields={fields} errors={errors} hint="pvz., chess-results.com" />
+    </fieldset>
+    <PublicationFields fields={fields} errors={errors} />
+    <div class="form-actions">
+      <button type="submit">{existing ? 'Išsaugoti' : 'Sukurti'}</button>
+      <a href={LIST}>Atšaukti</a>
+    </div>
+  </form>
+
+  {existing && (
+    <section class="preview" id="perziura">
+      <h2>Peržiūra</h2>
+      <p class="small muted">Taip varžybos atrodys lankytojams (supaprastintai).</p>
+      <h3>{existing.title}</h3>
+      <dl class="facts">
+        <dt>Tipas</dt><dd>{EVENT_KIND_LABELS[existing.kind]}</dd>
+        <dt>Data</dt><dd>{existing.startsOn}{existing.endsOn ? ` - ${existing.endsOn}` : ''}</dd>
+        <dt>Vieta</dt><dd>{existing.venue}</dd>
+        {existing.timeControl && <><dt>Kontrolė</dt><dd>{TIME_CONTROL_LABELS[existing.timeControl]}</dd></>}
+        {existing.ageGroup && <><dt>Amžius</dt><dd>{existing.ageGroup}</dd></>}
+        {existing.regulationsUrl && <><dt>Nuostatai</dt><dd><a href={existing.regulationsUrl}>{existing.regulationsUrl}</a></dd></>}
+        {existing.resultsUrl && <><dt>Rezultatai</dt><dd><a href={existing.resultsUrl}>{existing.resultsUrl}</a></dd></>}
+        <dt>Registracija</dt><dd>{existing.kind === 'club' && existing.registrationOpen ? 'Atidaryta' : 'Nėra'}</dd>
+      </dl>
+      {existing.description?.split(/\n\s*\n/).map((p) => <p style="white-space: pre-line">{p}</p>)}
+    </section>
+  )}
+
+  {existing && <DeleteConfirm what="varžybas" warning="Varžybos bus ištrintos visam laikui. Susietos naujienos liks, bet be nuorodos į varžybas." />}
+</AdminLayout>

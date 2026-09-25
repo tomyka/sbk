@@ -1,0 +1,10 @@
+---
+interface Props {
+  errors: Record<string, string>;
+}
+
+const count = Object.keys(Astro.props.errors).length;
+---
+{count > 0 && (
+  <p class="flash error" role="alert">Įrašas neišsaugotas. Pataisykite pažymėtus laukus.</p>
+)}

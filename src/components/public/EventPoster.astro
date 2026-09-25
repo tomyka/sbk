@@ -1,0 +1,80 @@
+---
+import type { ChessEvent } from '../../data/types';
+import { EVENT_KIND_LABELS, TIME_CONTROL_LABELS } from '../../data/types';
+import { formatDateRange, parseIsoDate, posterDate } from '../../domain/lt-date';
+import { canRegisterForEvent } from '../../domain/registration-target';
+
+interface Props {
+  event: ChessEvent;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { event, headingLevel = 'h3' } = Astro.props;
+const Heading = headingLevel;
+const start = parseIsoDate(event.startsOn);
+const end = event.endsOn ? parseIsoDate(event.endsOn) : null;
+const poster = posterDate(start, end);
+const fullDate = formatDateRange(start, end);
+const isClub = event.kind === 'club';
+const href = `/varzybos/${event.slug}`;
+---
+<article class:list={['poster', isClub ? 'poster--club' : 'poster--external']}>
+  <div class="poster__inner">
+    <p class="poster__tag">{EVENT_KIND_LABELS[event.kind]}</p>
+    <p class="poster__date">
+      <span class="visually-hidden">{fullDate}</span>
+      <span aria-hidden="true" class="poster__month">{poster.monthLine}</span>
+      <span aria-hidden="true" class="poster__day">{poster.day}</span>
+    </p>
+    <span class="poster__rule" aria-hidden="true"></span>
+    <Heading class="poster__title"><a href={href}>{event.title}</a></Heading>
+    <p class="poster__meta">
+      {event.venue}
+      {event.timeControl && <><br />{TIME_CONTROL_LABELS[event.timeControl]}</>}
+      {event.ageGroup && <><br />{event.ageGroup}</>}
+    </p>
+    <div class="poster__actions">
+      {canRegisterForEvent(event) && (
+        <a class="btn btn--plaster" href={`/registracija?varzybos=${event.id}`}>Registruotis<span class="visually-hidden">: {event.title}</span></a>
+      )}
+      {event.resultsUrl && <a class="poster__link" href={event.resultsUrl} rel="noopener">Rezultatai<span class="visually-hidden">: {event.title}</span></a>}
+    </div>
+  </div>
+</article>
+
+<style>
+  .poster { padding: 12px; height: 100%; }
+  .poster--club { background: var(--brick); color: var(--plaster); --focus: var(--ochre); }
+  .poster--external { border: 3px solid var(--ink); background: var(--plaster); }
+  .poster__inner {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px 20px;
+    border: 2px solid currentColor;
+  }
+  .poster__tag {
+    align-self: flex-start;
+    padding: 6px 10px;
+    font-family: var(--font-head);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .poster--club .poster__tag { background: var(--ochre); color: var(--ink); }
+  .poster--external .poster__tag { background: var(--teal); color: var(--plaster); }
+  .poster__date { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-head); }
+  .poster__month { font-size: 0.95rem; letter-spacing: 0.22em; text-transform: uppercase; }
+  .poster__day { font-size: clamp(3.25rem, 9vw, 4.25rem); font-weight: 700; line-height: 0.9; }
+  .poster--external .poster__day { color: var(--teal); }
+  .poster__rule { height: 2px; background: currentColor; }
+  .poster__title { font-size: 1.4rem; line-height: 1.1; }
+  .poster__title a { color: inherit; text-decoration: none; }
+  .poster__title a:hover { text-decoration: underline; }
+  .poster__meta { font-size: 1rem; }
+  .poster__actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .poster__link { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+  .poster--club .poster__link:hover { color: #fff; }
+</style>

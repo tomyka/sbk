@@ -1,0 +1,46 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import { DIFFICULTY_LABELS } from '../../../data/types';
+import { publicationState } from '../../../domain/publishing';
+import { formatVilniusDateTime } from '../../../domain/vilnius-time';
+
+const now = new Date();
+const store = new AdminStore(env.DB);
+const [puzzles, next] = await Promise.all([store.list('puzzles'), store.nextScheduledPuzzle()]);
+---
+<AdminLayout title="Uždaviniai">
+  <div class="page-head">
+    <h1>Uždaviniai</h1>
+    <a class="btn" href="/admin/uzdaviniai/naujas">Naujas uždavinys</a>
+  </div>
+  <Flash />
+  {!next && <p class="flash warn">Suplanuotų uždavinių nėra. Suplanuokite kitą uždavinį, kad svetainėje neliktų tuščio savaitės uždavinio.</p>}
+  <div class="table-wrap">
+    {puzzles.length === 0 ? <p class="empty">Uždavinių dar nėra.</p> : (
+      <table>
+        <thead><tr><th>Nr.</th><th>Užduotis</th><th>Sunkumas</th><th>Skelbimo data</th><th>Būsena</th><th></th></tr></thead>
+        <tbody>
+          {puzzles.map((p) => (
+            <tr>
+              <td>{p.number}</td>
+              <td><a href={`/admin/uzdaviniai/${p.id}`}>{p.task}</a>{p.title && <div class="small muted">{p.title}</div>}</td>
+              <td>{DIFFICULTY_LABELS[p.difficulty]}</td>
+              <td>{formatVilniusDateTime(p.publishedAt)}</td>
+              <td><StateBadge item={p} now={now} /></td>
+              <td class="actions">
+                <a href={`/admin/uzdaviniai/${p.id}`}>Redaguoti</a>
+                {publicationState(p, now) === 'published'
+                  ? <a href={`/uzdaviniai/${p.number}`} target="_blank" rel="noopener">Atidaryti svetainėje</a>
+                  : <a href={`/admin/uzdaviniai/${p.id}#perziura`}>Peržiūrėti</a>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </div>
+</AdminLayout>

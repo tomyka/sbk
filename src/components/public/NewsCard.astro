@@ -1,0 +1,28 @@
+---
+import type { NewsItem } from '../../data/types';
+import { formatLongDate, isoDate, vilniusDate } from '../../domain/lt-date';
+import Porthole from './Porthole.astro';
+
+interface Props {
+  item: NewsItem;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { item, headingLevel = 'h3' } = Astro.props;
+const Heading = headingLevel;
+const date = vilniusDate(item.publishedAt);
+---
+<article class="news-card">
+  <Porthole imageKey={item.imageKey} alt={item.imageAlt ?? ''} shape="arch" />
+  <time class="news-card__date" datetime={isoDate(date)}>{formatLongDate(date)}</time>
+  <Heading class="news-card__title"><a href={`/naujienos/${item.slug}`}>{item.title}</a></Heading>
+  <p>{item.summary}</p>
+</article>
+
+<style>
+  .news-card { display: flex; flex-direction: column; gap: 12px; }
+  .news-card__date { font-family: var(--font-head); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--teal); }
+  .news-card__title { font-size: 1.35rem; line-height: 1.15; }
+  .news-card__title a { color: var(--ink); text-decoration: none; }
+  .news-card__title a:hover { color: var(--brick-dark); text-decoration: underline; }
+</style>

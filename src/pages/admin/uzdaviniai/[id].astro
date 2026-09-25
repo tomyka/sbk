@@ -1,0 +1,116 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Board from '../../../components/Board.astro';
+import DeleteConfirm from '../../../components/admin/DeleteConfirm.astro';
+import Field from '../../../components/admin/Field.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import FormErrors from '../../../components/admin/FormErrors.astro';
+import PublicationFields from '../../../components/admin/PublicationFields.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import { DIFFICULTY_LABELS } from '../../../data/types';
+import {
+  fieldsFromFormData, parseIdParam, parsePuzzleForm, resolvePuzzlePosition, toFormFields,
+  type FormErrors as Errors, type FormFields,
+} from '../../../domain/admin-forms';
+import { publicationState } from '../../../domain/publishing';
+import { utcToVilniusLocal } from '../../../domain/vilnius-time';
+
+const LIST = '/admin/uzdaviniai';
+const store = new AdminStore(env.DB);
+const now = new Date();
+const idParam = parseIdParam(Astro.params.id);
+if (!idParam) return new Response('Nerasta', { status: 404 });
+const existing = idParam.kind === 'existing' ? await store.get('puzzles', idParam.id) : null;
+if (idParam.kind === 'existing' && !existing) return new Response('Nerasta', { status: 404 });
+
+let fields: FormFields = existing
+  ? { ...toFormFields({ ...existing }), position: existing.sourceUrl ?? existing.fen }
+  : { difficulty: 'beginner', status: 'draft', publishedAt: utcToVilniusLocal(now.toISOString()) };
+let errors: Errors = {};
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  if (data.get('_action') === 'delete') {
+    if (existing) await store.remove('puzzles', existing.id);
+    return Astro.redirect(`${LIST}?istrinta=1`, 303);
+  }
+  fields = fieldsFromFormData(data);
+  const result = parsePuzzleForm(fields, now);
+  const input = (fields.position ?? '').trim();
+  // An unchanged input keeps the stored position instead of asking Lichess again.
+  const unchanged = existing && (input === existing.sourceUrl || input === existing.fen);
+  const position = unchanged
+    ? { ok: true as const, fen: existing.fen, sourceUrl: existing.sourceUrl }
+    : await resolvePuzzlePosition(input, (url) => fetch(url, { headers: { Accept: 'application/json' } }));
+
+  if (result.ok && position.ok) {
+    const number = existing?.number ?? (await store.nextPuzzleNumber());
+    const id = await store.save('puzzles', existing?.id, { ...result.values, number, fen: position.fen, sourceUrl: position.sourceUrl });
+    return Astro.redirect(`${LIST}/${id}?${existing ? 'issaugota' : 'sukurta'}=1`, 303);
+  }
+  errors = { ...(result.ok ? {} : result.errors), ...(position.ok ? {} : { position: position.error }) };
+}
+
+const difficultyOptions = Object.entries(DIFFICULTY_LABELS).map(([value, label]) => ({ value, label }));
+const title = existing ? `Uždavinys Nr. ${existing.number}` : 'Naujas uždavinys';
+---
+<AdminLayout title={title}>
+  <a class="back" href={LIST}>Visi uždaviniai</a>
+  <div class="page-head">
+    <h1>{title}</h1>
+    {existing && <StateBadge item={existing} now={now} />}
+  </div>
+  <Flash />
+  <FormErrors errors={errors} />
+  {existing && publicationState(existing, now) === 'published' && (
+    <p class="small"><a href={`/uzdaviniai/${existing.number}`} target="_blank" rel="noopener">Atidaryti svetainėje</a></p>
+  )}
+
+  <form method="post" class="edit">
+    <fieldset>
+      <legend>Pozicija</legend>
+      <Field
+        name="position"
+        label="FEN arba Lichess nuoroda"
+        required
+        fields={fields}
+        errors={errors}
+        hint="Įklijuokite FEN kodą arba Lichess nuorodą: analizė, lentos redaktorius, uždavinys (/training/...), studijos skyrius ar partija su #ėjimu. Pozicija gaunama išsaugant."
+      />
+    </fieldset>
+    <fieldset>
+      <legend>Uždavinys</legend>
+      <Field name="title" label="Pavadinimas" fields={fields} errors={errors} hint="Neprivalomas, pvz., Paskutinė eilė." />
+      <div class="row">
+        <Field name="task" label="Užduotis" required fields={fields} errors={errors} placeholder="Baltieji pradeda ir matuoja 2 ėjimais" />
+        <Field name="difficulty" label="Sunkumas" type="select" options={difficultyOptions} fields={fields} errors={errors} />
+      </div>
+      <Field name="solutionMoves" label="Sprendimo ėjimai" required fields={fields} errors={errors} placeholder="1. Bd8#" />
+      <Field name="solutionText" label="Sprendimo paaiškinimas" type="textarea" fields={fields} errors={errors} />
+    </fieldset>
+    <PublicationFields fields={fields} errors={errors} />
+    <div class="form-actions">
+      <button type="submit">{existing ? 'Išsaugoti' : 'Sukurti'}</button>
+      <a href={LIST}>Atšaukti</a>
+    </div>
+  </form>
+
+  {existing && (
+    <section class="preview" id="perziura">
+      <h2>Peržiūra</h2>
+      <p class="small muted">Išsaugota pozicija: <code>{existing.fen}</code></p>
+      {existing.sourceUrl && <p class="small muted">Šaltinis: <a href={existing.sourceUrl} target="_blank" rel="noopener">{existing.sourceUrl}</a></p>}
+      <div class="board-wrap"><Board fen={existing.fen} size={360} /></div>
+      <p><strong>{existing.task}</strong> <span class="muted">({DIFFICULTY_LABELS[existing.difficulty]})</span></p>
+      <details>
+        <summary>Rodyti atsakymą</summary>
+        <p><strong>{existing.solutionMoves}</strong></p>
+        {existing.solutionText && <p style="white-space: pre-line">{existing.solutionText}</p>}
+      </details>
+    </section>
+  )}
+
+  {existing && <DeleteConfirm what="uždavinį" />}
+</AdminLayout>

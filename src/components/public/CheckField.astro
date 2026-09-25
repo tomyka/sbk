@@ -1,0 +1,30 @@
+---
+interface Props {
+  name: string;
+  checked?: boolean;
+  error?: string;
+  required?: boolean;
+  hook?: string;
+}
+
+const { name, checked = false, error, required = false, hook } = Astro.props;
+const id = `f-${name}`;
+const hasHint = Astro.slots.has('hint');
+const describedBy = [hasHint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+---
+<div class:list={['check', { 'field--error': error }]} {...(hook ? { [`data-${hook}`]: '' } : {})}>
+  {error && <p class="error" id={`${id}-error`}>{error}</p>}
+  <div class="check__row">
+    <input
+      type="checkbox"
+      id={id}
+      name={name}
+      checked={checked}
+      required={required}
+      aria-invalid={error ? 'true' : undefined}
+      aria-describedby={describedBy}
+    />
+    <label for={id}><slot /></label>
+  </div>
+  {hasHint && <p class="hint check__hint" id={`${id}-hint`}><slot name="hint" /></p>}
+</div>

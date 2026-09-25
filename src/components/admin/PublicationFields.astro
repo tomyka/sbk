@@ -1,0 +1,34 @@
+---
+import Field from './Field.astro';
+
+interface Props {
+  fields: Record<string, string | undefined>;
+  errors?: Record<string, string>;
+}
+
+const { fields, errors } = Astro.props;
+---
+<fieldset>
+  <legend>Skelbimas</legend>
+  <div class="row">
+    <Field
+      name="status"
+      label="Būsena"
+      type="select"
+      fields={fields}
+      errors={errors}
+      options={[
+        { value: 'draft', label: 'Juodraštis' },
+        { value: 'published', label: 'Paskelbtas' },
+      ]}
+    />
+    <Field
+      name="publishedAt"
+      label="Skelbimo data ir laikas"
+      type="datetime-local"
+      fields={fields}
+      errors={errors}
+      hint="Vilniaus laikas. Paskelbtas įrašas su ateities data bus suplanuotas. Tuščia - dabar."
+    />
+  </div>
+</fieldset>

@@ -1,0 +1,30 @@
+---
+interface Props {
+  eyebrow?: string;
+  title: string;
+  /** Second part of the title, shown in brick red. */
+  accent?: string;
+  lead?: string;
+}
+
+const { eyebrow, title, accent, lead } = Astro.props;
+---
+<header class="page-header">
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  <h1>{title}{accent && <> <span class="accent">{accent}</span></>}</h1>
+  {lead && <p class="lead">{lead}</p>}
+  <slot />
+</header>
+
+<style>
+  .page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 40px var(--gutter) 28px;
+    border-bottom: 10px double var(--brick);
+  }
+  @media (min-width: 900px) { .page-header { padding-top: 56px; } }
+  h1 { font-size: clamp(2.5rem, 8vw, 5rem); line-height: 0.92; }
+  .accent { color: var(--brick); }
+</style>

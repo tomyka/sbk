@@ -1,0 +1,11 @@
+---
+import { renderBasicMarkdown } from '../../domain/basic-markdown';
+
+interface Props {
+  text: string | null | undefined;
+}
+
+// renderBasicMarkdown escapes all input before adding markup.
+const html = renderBasicMarkdown(Astro.props.text);
+---
+{html && <div class="prose" set:html={html} />}

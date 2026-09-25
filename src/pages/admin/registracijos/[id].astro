@@ -1,0 +1,133 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import DeleteConfirm from '../../../components/admin/DeleteConfirm.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import { AdminStore, RegistrationStore } from '../../../data/admin';
+import { parseIdParam } from '../../../domain/admin-forms';
+import { childAge } from '../../../domain/registration';
+import { REGISTRATION_STATUS_LABELS, REGISTRATION_TARGET_LABELS } from '../../../domain/registration-admin';
+import { formatVilniusDate, formatVilniusDateTime } from '../../../domain/vilnius-time';
+
+const LIST = '/admin/registracijos';
+const registrations = new RegistrationStore(env.DB);
+const idParam = parseIdParam(Astro.params.id);
+if (idParam?.kind !== 'existing') return new Response('Nerasta', { status: 404 });
+const id = idParam.id;
+const found = await registrations.get(id);
+if (!found) return new Response('Nerasta', { status: 404 });
+
+if (Astro.request.method === 'POST') {
+  const data = await Astro.request.formData();
+  const action = data.get('_action');
+  const self = `${LIST}/${id}?issaugota=1`;
+  switch (action) {
+    case 'delete':
+      await registrations.remove(id);
+      return Astro.redirect(`${LIST}?istrinta=1`, 303);
+    case 'status': {
+      const status = String(data.get('status'));
+      if (!(status in REGISTRATION_STATUS_LABELS)) return new Response('Neteisinga būsena.', { status: 400 });
+      await registrations.setStatus(id, status as keyof typeof REGISTRATION_STATUS_LABELS);
+      return Astro.redirect(self, 303);
+    }
+    case 'consents':
+      await registrations.setConsents(id, { photos: data.get('consentPhotos') === 'on', results: data.get('consentResults') === 'on' });
+      return Astro.redirect(self, 303);
+    case 'membership':
+      await registrations.setMembershipEnded(id, data.get('ended') === '1');
+      return Astro.redirect(self, 303);
+    default:
+      return new Response('Nežinomas veiksmas.', { status: 400 });
+  }
+}
+
+const r = found;
+const store = new AdminStore(env.DB);
+const target = r.targetType === 'training' ? await store.get('training_groups', r.targetId) : await store.get('events', r.targetId);
+const targetName = target ? ('name' in target ? target.name : `${target.title} (${target.startsOn})`) : 'Ištrintas įrašas';
+const targetHref = target ? (r.targetType === 'training' ? `/admin/grupes/${r.targetId}` : `/admin/varzybos/${r.targetId}`) : null;
+const age = childAge(r.birthYear, new Date());
+---
+<AdminLayout title={`Registracija: ${r.childName}`}>
+  <a class="back" href={LIST}>Visos registracijos</a>
+  <div class="page-head">
+    <h1>{r.childName}</h1>
+    <span class={`badge ${r.status}`}>{REGISTRATION_STATUS_LABELS[r.status]}</span>
+  </div>
+  <Flash />
+
+  <div class="cards">
+    <section class="card">
+      <h2 style="margin-top: 0">Duomenys</h2>
+      <dl class="facts">
+        <dt>Pateikta</dt><dd>{formatVilniusDateTime(r.createdAt)}</dd>
+        <dt>{REGISTRATION_TARGET_LABELS[r.targetType]}</dt>
+        <dd>{targetHref ? <a href={targetHref}>{targetName}</a> : targetName}</dd>
+        <dt>Vaikas</dt><dd>{r.childName}</dd>
+        <dt>Gimimo metai</dt><dd>{r.birthYear} (apie {age} m.)</dd>
+        <dt>Tėvai / globėjai</dt><dd>{r.parentName}</dd>
+        <dt>El. paštas</dt><dd><a href={`mailto:${r.parentEmail}`}>{r.parentEmail}</a></dd>
+        <dt>Telefonas</dt><dd><a href={`tel:${r.parentPhone.replace(/[^+0-9]/g, '')}`}>{r.parentPhone}</a></dd>
+        <dt>Pastabos</dt><dd style="white-space: pre-line">{r.notes ?? '-'}</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top: 0">Būsena</h2>
+      <form method="post" class="form-actions">
+        <input type="hidden" name="_action" value="status" />
+        <label for="f-status" class="sr-only">Būsena</label>
+        <select id="f-status" name="status" style="max-width: 14rem">
+          {Object.entries(REGISTRATION_STATUS_LABELS).map(([value, label]) => (
+            <option value={value} selected={r.status === value}>{label}</option>
+          ))}
+        </select>
+        <button type="submit">Keisti būseną</button>
+      </form>
+
+      <h2>Narystė</h2>
+      {r.membershipEndedAt ? (
+        <form method="post">
+          <input type="hidden" name="_action" value="membership" />
+          <input type="hidden" name="ended" value="0" />
+          <p>Narystė baigta {formatVilniusDate(r.membershipEndedAt)}. Duomenys bus ištrinti po 1 metų nuo šios datos.</p>
+          <button type="submit" class="secondary">Atšaukti "Narystė baigta"</button>
+        </form>
+      ) : (
+        <form method="post">
+          <input type="hidden" name="_action" value="membership" />
+          <input type="hidden" name="ended" value="1" />
+          <p class="small muted">Pažymėkite, kai vaikas nebelanko klubo. Po 1 metų duomenys ištrinami automatiškai.</p>
+          <button type="submit" class="secondary">Narystė baigta</button>
+        </form>
+      )}
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top: 0">Sutikimai</h2>
+      <form method="post">
+        <input type="hidden" name="_action" value="consents" />
+        <div class="check">
+          <input type="checkbox" id="f-photos" name="consentPhotos" checked={r.consentPhotos} />
+          <label for="f-photos">Sutinka, kad būtų skelbiamos vaiko nuotraukos</label>
+        </div>
+        <div class="check">
+          <input type="checkbox" id="f-results" name="consentResults" checked={r.consentResults} />
+          <label for="f-results">Sutinka, kad prie rezultatų būtų skelbiamas vardas ir pavardė</label>
+        </div>
+        <p class="small muted">
+          Vaikas sutinka (14-17 m.): {r.consentChildAgrees ? 'Taip' : 'Ne'}.
+          Sutikimų versija {r.consentVersion}, atnaujinta {formatVilniusDateTime(r.consentUpdatedAt)}.
+        </p>
+        <button type="submit" class="secondary">Išsaugoti sutikimus</button>
+      </form>
+    </section>
+  </div>
+
+  <DeleteConfirm what="registraciją" warning="Registracija ir visi vaiko duomenys bus ištrinti visam laikui." />
+</AdminLayout>
+
+<style>
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>

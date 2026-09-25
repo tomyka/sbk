@@ -1,0 +1,42 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import Flash from '../../../components/admin/Flash.astro';
+import StateBadge from '../../../components/admin/StateBadge.astro';
+import { AdminStore } from '../../../data/admin';
+import { publicationState } from '../../../domain/publishing';
+
+const now = new Date();
+const coaches = await new AdminStore(env.DB).list('coaches');
+---
+<AdminLayout title="Treneriai">
+  <div class="page-head">
+    <h1>Treneriai</h1>
+    <a class="btn" href="/admin/treneriai/naujas">Naujas treneris</a>
+  </div>
+  <Flash />
+  <div class="table-wrap">
+    {coaches.length === 0 ? <p class="empty">Trenerių dar nėra.</p> : (
+      <table>
+        <thead><tr><th>Eilė</th><th>Vardas</th><th>Pareigos</th><th>Nuotrauka</th><th>Būsena</th><th></th></tr></thead>
+        <tbody>
+          {coaches.map((c) => (
+            <tr>
+              <td>{c.sortOrder}</td>
+              <td><a href={`/admin/treneriai/${c.id}`}>{c.name}</a></td>
+              <td>{c.role}</td>
+              <td>{c.photoKey ? 'Yra' : '-'}</td>
+              <td><StateBadge item={c} now={now} /></td>
+              <td class="actions">
+                <a href={`/admin/treneriai/${c.id}`}>Redaguoti</a>
+                {publicationState(c, now) === 'published'
+                  ? <a href="/apie" target="_blank" rel="noopener">Atidaryti svetainėje</a>
+                  : <a href={`/admin/treneriai/${c.id}#perziura`}>Peržiūrėti</a>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )}
+  </div>
+</AdminLayout>
