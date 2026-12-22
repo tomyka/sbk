@@ -4,7 +4,7 @@ UPDATE club_info SET about = '[KLUBO APRAŠYMAS: kada įkurtas, kiek narių, pas
   legal_code = '305397053', updated_at = '2026-09-25T00:00:00Z' WHERE id = 1;
 
 INSERT INTO coaches (name, role, bio, sort_order, status, published_at, updated_at) VALUES
-  ('Donatas Vaznonis', 'Treneris, klubo įkūrėjas', '[TRENERIO APRAŠYMAS]', 1, 'published', '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z'),
+  ('[TRENERIO VARDAS]', 'Treneris', '[TRENERIO APRAŠYMAS]', 1, 'published', '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z'),
   ('[Treneris]', 'Treneris', NULL, 2, 'published', '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z');
 
 INSERT INTO training_groups (name, age_range, schedule, price, venue, coach_id, registration_open, sort_order, status, published_at, updated_at) VALUES
