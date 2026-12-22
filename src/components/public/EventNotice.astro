@@ -1,0 +1,45 @@
+---
+import type { ChessEvent } from '../../data/types';
+import { EVENT_KIND_LABELS, TIME_CONTROL_LABELS } from '../../data/types';
+import { formatDateRange, parseIsoDate } from '../../domain/lt-date';
+import RichText from './RichText.astro';
+import { canRegisterForEvent } from '../../domain/registration-target';
+
+interface Props {
+  event: ChessEvent;
+  headingLevel?: 'h2' | 'h3';
+  /** Past events carry the club's placings in their description. */
+  showDescription?: boolean;
+}
+
+const { event, headingLevel = 'h3', showDescription = false } = Astro.props;
+const Heading = headingLevel;
+const start = parseIsoDate(event.startsOn);
+const end = event.endsOn ? parseIsoDate(event.endsOn) : null;
+const fullDate = formatDateRange(start, end);
+const href = `/varzybos/${event.slug}`;
+---
+<article class="notice">
+  <p class="notice__date">{fullDate}</p>
+  <Heading class="notice__title"><a href={href}>{event.title}</a></Heading>
+  <p>
+    {[EVENT_KIND_LABELS[event.kind], event.venue, event.timeControl && TIME_CONTROL_LABELS[event.timeControl], event.ageGroup].filter(Boolean).join(', ')}
+  </p>
+  {showDescription && <RichText text={event.description} />}
+  {(canRegisterForEvent(event) || event.resultsUrl) && (
+    <div class="cluster">
+      {canRegisterForEvent(event) && (
+        <a href={`/registracija?varzybos=${event.id}`}>Registruotis<span class="visually-hidden">: {event.title}</span></a>
+      )}
+      {event.resultsUrl && <a href={event.resultsUrl} rel="noopener">Rezultatai<span class="visually-hidden">: {event.title}</span></a>}
+    </div>
+  )}
+</article>
+
+<style>
+  .notice { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: var(--rule); }
+  .notice__date { font-family: var(--font-sans); font-size: 1rem; font-weight: 700; }
+  .notice__title { font-size: 1.5rem; }
+  .notice__title a { color: var(--ink); text-decoration: none; }
+  .notice__title a:hover { color: var(--red); text-decoration: underline; }
+</style>

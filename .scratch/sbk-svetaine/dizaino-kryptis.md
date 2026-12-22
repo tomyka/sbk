@@ -17,7 +17,7 @@ Kokia vizualine kryptimi vystoma ŠBK Kaunas svetainė?
 
 ## Answer
 
-Pasirinkta **E - Kauno modernizmas**: tarpukario Kauno modernizmo motyvai, plytų raudona / ochra / tinko spalva,
-Josefin Sans + Lora, kairysis vertikalus navigacijos bruožas kompiuteryje, laiptuoti geometriniai rėmai, varžybos kaip afišos.
+2026-12-22 pasirinkta **5 - Šachmatų skiltis**: laikraščio išvaizda, antraštė „Kauno šachmatai“, Newsreader + Libre Franklin,
+popieriaus pilka, juodas rašalas, tamsiai raudonos nuorodos. Pakeitė ankstesnę kryptį E (Kauno modernizmas).
 
-Prototipas (visos 5 kryptys, pirminis šaltinis): https://claude.ai/artifact/WPnKNGLHgKoUNyiwBeEfjm (puslapis "E").
+Prototipas (10 krypčių): https://claude.ai/artifact/1gR7MBvEHSoFZMg56fsw64. Ankstesnės 5 kryptys: https://claude.ai/artifact/WPnKNGLHgKoUNyiwBeEfjm.

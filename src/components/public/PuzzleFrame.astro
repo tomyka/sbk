@@ -10,35 +10,11 @@ interface Props {
 const { fen, label, compact = false } = Astro.props;
 ---
 <figure class:list={['pframe', { 'pframe--compact': compact }]}>
-  <span class="pframe__notch pframe__notch--tl" aria-hidden="true"></span>
-  <span class="pframe__notch pframe__notch--tr" aria-hidden="true"></span>
-  <span class="pframe__notch pframe__notch--bl" aria-hidden="true"></span>
-  <span class="pframe__notch pframe__notch--br" aria-hidden="true"></span>
-  <div class="pframe__ink">
-    <div class="pframe__plaster">
-      <Board fen={fen} size={compact ? 288 : 480} label={label} coordinates={!compact} />
-    </div>
-  </div>
-  <slot />
+  <Board fen={fen} size={compact ? 340 : 560} label={label} coordinates={!compact} />
 </figure>
 
 <style>
-  .pframe {
-    --notch: 20px;
-    position: relative;
-    margin: 0;
-    padding: var(--notch);
-    background: var(--ochre);
-    width: min(100%, 560px);
-  }
-  .pframe--compact { --notch: 12px; width: min(100%, 330px); }
-  .pframe__notch { position: absolute; width: var(--notch); height: var(--notch); background: var(--plaster); }
-  .pframe__notch--tl { left: 0; top: 0; }
-  .pframe__notch--tr { right: 0; top: 0; }
-  .pframe__notch--bl { left: 0; bottom: 0; }
-  .pframe__notch--br { right: 0; bottom: 0; }
-  .pframe__ink { padding: 10px; background: var(--ink); }
-  .pframe--compact .pframe__ink { padding: 0; background: none; }
-  .pframe__plaster { padding: 5px; background: var(--plaster); }
-  .pframe__plaster :global(svg) { width: 100%; height: auto; }
+  .pframe { margin: 0; border: var(--rule); width: min(100%, 560px); }
+  .pframe--compact { width: min(100%, 340px); }
+  .pframe :global(svg) { width: 100%; height: auto; }
 </style>

@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import PublicLayout from '../../layouts/PublicLayout.astro';
-import Porthole from '../../components/public/Porthole.astro';
+import Photo from '../../components/public/Photo.astro';
 import RichText from '../../components/public/RichText.astro';
 import { PublicContent } from '../../data/content';
 import { formatDateRange, formatLongDate, isoDate, parseIsoDate, vilniusDate } from '../../domain/lt-date';
@@ -15,37 +15,35 @@ const date = vilniusDate(item.publishedAt);
 ---
 <PublicLayout title={item.title} description={item.summary}>
   <article>
-    <header class="head">
-      <p class="eyebrow"><time datetime={isoDate(date)}>{formatLongDate(date)}</time></p>
+    <header class="head sheet">
       <h1>{item.title}</h1>
+      <p class="dateline"><time datetime={isoDate(date)}>{formatLongDate(date)}</time></p>
       <p class="lead">{item.summary}</p>
     </header>
-    <div class="section body">
+    <div class="section sheet body">
       {item.imageKey && (
         <figure class="photo">
-          <Porthole imageKey={item.imageKey} alt={item.imageAlt ?? ''} shape="arch" size="lg" />
+          <Photo imageKey={item.imageKey} alt={item.imageAlt ?? ''} eager />
         </figure>
       )}
       <RichText text={item.body} />
       {event && (
-        <aside class="related frame" aria-label="Susijusios varžybos">
-          <p class="eyebrow">Susijusios varžybos</p>
+        <aside class="related box" aria-label="Susijusios varžybos">
+          <p class="dateline">Susijusios varžybos</p>
           <p class="related__title"><a href={`/varzybos/${event.slug}`}>{event.title}</a></p>
           <p>{formatDateRange(parseIsoDate(event.startsOn), event.endsOn ? parseIsoDate(event.endsOn) : null)}, {event.venue}</p>
         </aside>
       )}
-      <p><a class="back" href="/naujienos">Visos naujienos</a></p>
+      <p><a class="tap" href="/naujienos">Visos naujienos</a></p>
     </div>
   </article>
 </PublicLayout>
 
 <style>
-  .head { display: flex; flex-direction: column; gap: 16px; padding: 40px var(--gutter) 28px; border-bottom: 10px double var(--brick); }
-  @media (min-width: 900px) { .head { padding-top: 56px; } }
-  h1 { font-size: clamp(2rem, 6vw, 3.75rem); line-height: 0.98; max-width: 20em; }
-  .body { display: flex; flex-direction: column; gap: 32px; }
+  .head { display: flex; flex-direction: column; gap: 14px; padding-block: 36px 0; }
+  h1 { max-width: 18em; }
+  .body { display: flex; flex-direction: column; gap: 28px; }
   .photo { margin: 0; max-width: 900px; }
-  .related { padding: 22px; max-width: 640px; display: flex; flex-direction: column; gap: 8px; }
-  .related__title { font-family: var(--font-head); font-weight: 700; font-size: 1.3rem; text-transform: uppercase; }
-  .back { display: inline-flex; align-items: center; min-height: 44px; }
+  .related { max-width: 640px; display: flex; flex-direction: column; gap: 6px; }
+  .related__title { font-weight: 600; font-size: 1.5rem; line-height: 1.15; }
 </style>

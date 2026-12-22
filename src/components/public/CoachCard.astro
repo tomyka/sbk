@@ -1,6 +1,6 @@
 ---
 import type { Coach } from '../../data/types';
-import Porthole from './Porthole.astro';
+import Photo from './Photo.astro';
 import RichText from './RichText.astro';
 
 interface Props {
@@ -13,8 +13,8 @@ const { coach, headingLevel = 'h3', showBio = false } = Astro.props;
 const Heading = headingLevel;
 const initials = coach.name.replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('');
 ---
-<article class="coach frame">
-  <Porthole imageKey={coach.photoKey} alt={coach.name} shape="circle" initials={initials || undefined} size={showBio ? 'md' : 'sm'} />
+<article class="coach">
+  <Photo imageKey={coach.photoKey} alt={coach.name} shape="portrait" initials={initials || undefined} />
   <div class="coach__body">
     <Heading class="coach__name">{coach.name}</Heading>
     <p class="coach__role">{coach.role}</p>
@@ -23,9 +23,9 @@ const initials = coach.name.replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Bool
 </article>
 
 <style>
-  .coach { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; padding: 20px; }
-  .coach__body { flex: 1 1 200px; display: flex; flex-direction: column; gap: 6px; }
-  .coach__name { font-size: 1.35rem; }
-  .coach__role { color: var(--teal); }
-  .coach__body :global(.prose) { font-size: 1rem; margin-top: 8px; }
+  .coach { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .coach__body { flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px; }
+  .coach__name { font-size: 1.6rem; }
+  .coach__role { font-style: italic; }
+  .coach__body :global(.prose) { margin-top: 8px; }
 </style>

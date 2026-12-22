@@ -19,13 +19,13 @@ const options = [
 ];
 ---
 <PublicLayout title="Uždaviniai" description="ŠBK Kaunas šachmatų uždaviniai su sprendimais.">
-  <PageHeader eyebrow="Uždaviniai" title="Šachmatų" accent="uždaviniai" lead="Kas savaitę naujas uždavinys. Išspręskite ir pasitikrinkite atsakymą.">
+  <PageHeader title="Šachmatų uždaviniai" lead="Kas savaitę naujas uždavinys. Išspręskite ir pasitikrinkite atsakymą.">
     <nav class="filters" aria-label="Uždavinių filtras">
       <FilterLinks label="Sunkumas" options={options} />
     </nav>
   </PageHeader>
 
-  <section class="section" aria-labelledby="list-title">
+  <section class="section sheet" aria-labelledby="list-title">
     <h2 id="list-title" class="visually-hidden">Uždavinių sąrašas{difficulty && `: ${DIFFICULTY_LABELS[difficulty]}`}</h2>
     {puzzles.length > 0
       ? (
@@ -35,9 +35,9 @@ const options = [
             return (
               <li class="puzzle-card">
                 <PuzzleFrame fen={p.fen} compact label={`Uždavinio Nr. ${p.number} pozicija`} />
-                <h3 class="puzzle-card__title"><a href={`/uzdaviniai/${p.number}`}>Nr. {p.number}{p.title && ` · ${p.title}`}</a></h3>
+                <h3 class="puzzle-card__title"><a href={`/uzdaviniai/${p.number}`}>Nr. {p.number}{p.title && `, ${p.title}`}</a></h3>
                 <p>{p.task}</p>
-                <p class="muted">{DIFFICULTY_LABELS[p.difficulty]} · <time datetime={isoDate(date)}>{formatLongDate(date)}</time></p>
+                <p class="muted">{DIFFICULTY_LABELS[p.difficulty]}, <time datetime={isoDate(date)}>{formatLongDate(date)}</time></p>
               </li>
             );
           })}
@@ -50,7 +50,7 @@ const options = [
 <style>
   .puzzles { list-style: none; margin: 0; padding: 0; }
   .puzzle-card { display: flex; flex-direction: column; gap: 10px; }
-  .puzzle-card__title { font-size: 1.3rem; margin-top: 8px; }
+  .puzzle-card__title { font-size: 1.5rem; margin-top: 8px; }
   .puzzle-card__title a { color: var(--ink); }
-  .puzzle-card__title a:hover { color: var(--brick-dark); }
+  .puzzle-card__title a:hover { color: var(--red); }
 </style>

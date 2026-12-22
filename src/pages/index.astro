@@ -1,153 +1,136 @@
 ---
 import { env } from 'cloudflare:workers';
 import PublicLayout from '../layouts/PublicLayout.astro';
-import HeroArch from '../components/public/HeroArch.astro';
-import Porthole from '../components/public/Porthole.astro';
-import CoachCard from '../components/public/CoachCard.astro';
+import Photo from '../components/public/Photo.astro';
+import RichText from '../components/public/RichText.astro';
 import GroupCard from '../components/public/GroupCard.astro';
-import EventPoster from '../components/public/EventPoster.astro';
+import EventNotice from '../components/public/EventNotice.astro';
 import NewsCard from '../components/public/NewsCard.astro';
 import PuzzleFrame from '../components/public/PuzzleFrame.astro';
 import { PublicContent } from '../data/content';
 import { DIFFICULTY_LABELS } from '../data/types';
 import { firstParagraph } from '../domain/basic-markdown';
+import { formatLongDate, isoDate, vilniusDate } from '../domain/lt-date';
 
 const content = new PublicContent(env.DB, new Date());
-const [club, coaches, groups, events, puzzle, news] = await Promise.all([
+const [club, groups, upcoming, past, puzzle, news] = await Promise.all([
   content.clubInfo(),
-  content.coaches(),
   content.trainingGroups(),
   content.upcomingEvents({ clubOnly: false, limit: 3 }),
+  content.pastEvents({ clubOnly: false, limit: 4 }),
   content.latestPuzzle(),
   content.news(3),
 ]);
+const [lead, ...otherNews] = news;
+const leadDate = lead && vilniusDate(lead.publishedAt);
 const aboutTeaser = firstParagraph(club.about);
-const trainingVenue = groups.find((g) => g.venue)?.venue ?? club.address;
 ---
 <PublicLayout>
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero__text">
-      <p class="eyebrow">Šachmatų klubas Kaune</p>
-      <h1 id="hero-title" class="hero__title">Šachmatai <span>Kaune</span></h1>
-      <div class="bars" aria-hidden="true"><span></span><span></span><span></span></div>
-      <p class="lead">Treniruotės vaikams ir jaunimui. Mąstymas, kantrybė ir draugai prie lentos.</p>
-      <div class="cluster">
-        <a class="btn btn--brick" href="/registracija">Registruotis į treniruotę</a>
-        <a class="btn btn--outline" href="/treniruotes">Tvarkaraštis</a>
-      </div>
+  <div class="front sheet">
+    <div class="front__lead">
+      {lead && leadDate
+        ? (
+          <article class="lead-story">
+            <h1><a href={`/naujienos/${lead.slug}`}>{lead.title}</a></h1>
+            <p class="dateline"><time datetime={isoDate(leadDate)}>{formatLongDate(leadDate)}</time></p>
+            {lead.imageKey && <Photo imageKey={lead.imageKey} alt={lead.imageAlt ?? ''} eager />}
+            <p class="lead">{lead.summary}</p>
+            <div class="columns"><RichText text={lead.body} /></div>
+          </article>
+        )
+        : <h1>Šachmatų bendruomenės klubas „Kaunas“</h1>}
+      {otherNews.length > 0 && (
+        <section class="more-news" aria-labelledby="naujienos-title">
+          <div class="section-head">
+            <h2 id="naujienos-title" class="h2">Kitos naujienos</h2>
+            <a href="/naujienos">Visos naujienos</a>
+          </div>
+          <div class="grid" style="--grid-min: 210px; --grid-fit: auto-fit">{otherNews.map((n) => <NewsCard item={n} />)}</div>
+        </section>
+      )}
     </div>
-    <HeroArch />
-  </section>
 
-  <section class="section about" aria-labelledby="apie-title">
-    <Porthole imageKey={null} alt="" shape="circle" size="lg" piece="dn" />
-    <div class="stack">
-      <p class="eyebrow">Apie klubą</p>
-      <h2 id="apie-title" class="h2">ŠBK Kaunas</h2>
-      {aboutTeaser && <p class="lead">{aboutTeaser}</p>}
-      <a href="/apie" class="more">Daugiau apie klubą ir trenerius</a>
-    </div>
-  </section>
+    <aside class="front__side" aria-label="Uždavinys ir skelbimai">
+      {puzzle && (
+        <section class="stack" style="--stack: 10px" aria-labelledby="uzdavinys-title">
+          <h2 id="uzdavinys-title" class="h2">Uždavinys skaitytojui</h2>
+          <PuzzleFrame fen={puzzle.fen} compact label={`Uždavinio Nr. ${puzzle.number} pozicija`} />
+          <p><em>{puzzle.task}</em></p>
+          <p class="dateline">Nr. {puzzle.number}, {DIFFICULTY_LABELS[puzzle.difficulty].toLowerCase()}</p>
+          <details class="answer">
+            <summary>Rodyti atsakymą</summary>
+            <p><strong>{puzzle.solutionMoves}</strong> {puzzle.solutionText}</p>
+          </details>
+          <a class="tap" href="/uzdaviniai">Visi uždaviniai</a>
+        </section>
+      )}
+      <section class="ads" aria-labelledby="skelbimai-title">
+        <h2 id="skelbimai-title" class="h2">Skelbimai</h2>
+        <p><strong>Priimame į treniruotes.</strong> {groups.length > 0 && `${groups.map((g) => (g.ageRange ? `${g.name} (${g.ageRange})` : g.name)).join(', ')}.`}</p>
+        <a class="tap" href="/registracija">Registruotis į treniruotes</a>
+      </section>
+    </aside>
+  </div>
 
-  {coaches.length > 0 && (
-    <section class="section section--flush" aria-label="Treneriai">
-      <div class="grid" style="--grid-min: 300px; --grid-gap: 40px">
-        {coaches.map((c) => <CoachCard coach={c} />)}
-      </div>
-    </section>
-  )}
-
-  <section class="section section--teal" aria-labelledby="treniruotes-title">
+  <section class="section sheet ruled" aria-labelledby="treniruotes-title">
     <div class="section-head">
       <h2 id="treniruotes-title" class="h2">Treniruotės</h2>
-      {trainingVenue && <p>{trainingVenue}</p>}
-    </div>
-    {groups.length > 0
-      ? <div class="grid">{groups.map((g, i) => <GroupCard group={g} index={i} />)}</div>
-      : <p>Treniruočių grupių informacija ruošiama.</p>}
-    <div class="cluster section-foot">
-      <a class="btn btn--ochre" href="/registracija">Registruotis į treniruotę</a>
       <a href="/treniruotes">Visos grupės ir tvarkaraštis</a>
     </div>
+    {groups.length > 0
+      ? <div class="grid" style="--grid-fit: auto-fit">{groups.map((g) => <GroupCard group={g} />)}</div>
+      : <p class="empty">Treniruočių grupių informacija ruošiama.</p>}
   </section>
 
-  <section class="section" aria-labelledby="varzybos-title">
-    <div class="section-head">
-      <div class="stack" style="--stack: 10px">
-        <p class="eyebrow">Afiša</p>
-        <h2 id="varzybos-title" class="h2">Varžybos</h2>
-      </div>
-      <a href="/varzybos">Visos varžybos</a>
-    </div>
-    {events.length > 0
-      ? <div class="grid">{events.map((e) => <EventPoster event={e} />)}</div>
-      : <p class="empty">Artėjančių varžybų nėra. <a href="/varzybos?laikas=praejusios">Praėjusios varžybos</a></p>}
-  </section>
+  <div class="calendar sheet">
+    <section aria-labelledby="varzybos-title">
+      <h2 id="varzybos-title" class="h2">Artėjančios varžybos</h2>
+      {upcoming.length > 0 ? upcoming.map((e) => <EventNotice event={e} />) : <p class="empty">Artėjančių varžybų nėra.</p>}
+      <a class="tap" href="/varzybos">Visos varžybos</a>
+    </section>
+    {past.length > 0 && (
+      <section aria-labelledby="praejusios-title">
+        <h2 id="praejusios-title" class="h2">Praėjusios varžybos</h2>
+        {past.map((e) => <EventNotice event={e} showDescription />)}
+        <a class="tap" href="/varzybos?laikas=praejusios">Visos praėjusios varžybos</a>
+      </section>
+    )}
+  </div>
 
-  {puzzle && (
-    <section class="section puzzle-wrap" aria-labelledby="uzdavinys-title">
-      <div class="puzzle">
-        <PuzzleFrame fen={puzzle.fen} compact />
-        <div class="stack puzzle__text">
-          <p class="eyebrow">Savaitės uždavinys</p>
-          <h2 id="uzdavinys-title" class="puzzle__title">{puzzle.task}</h2>
-          <p>Nr. {puzzle.number} · {DIFFICULTY_LABELS[puzzle.difficulty]}</p>
-          <a class="btn btn--ochre puzzle__cta" href={`/uzdaviniai/${puzzle.number}`}>Spręsti<span class="visually-hidden"> uždavinį Nr. {puzzle.number}</span></a>
-        </div>
+  {aboutTeaser && (
+    <section class="section sheet ruled" aria-labelledby="apie-title">
+      <div class="stack" style="--stack: 12px">
+        <h2 id="apie-title" class="h2">Apie klubą</h2>
+        <p class="lead">{aboutTeaser}</p>
+        <a class="tap" href="/apie">Daugiau apie klubą ir trenerius</a>
       </div>
     </section>
   )}
-
-  <section class="section news" aria-labelledby="naujienos-title">
-    <div class="section-head">
-      <h2 id="naujienos-title" class="h2">Naujienos</h2>
-      <a href="/naujienos">Visos naujienos</a>
-    </div>
-    {news.length > 0
-      ? <div class="grid" style="--grid-gap: 32px">{news.map((n) => <NewsCard item={n} />)}</div>
-      : <p class="empty">Naujienų dar nėra.</p>}
-  </section>
 </PublicLayout>
 
 <style>
-  .hero {
-    display: flex;
-    flex-direction: column;
-    gap: 40px;
-    align-items: center;
-    padding: 40px var(--gutter) 48px;
-    border-bottom: 10px double var(--brick);
-  }
-  .hero__text { display: flex; flex-direction: column; gap: 22px; width: 100%; }
-  .hero__title { font-size: clamp(3.4rem, 11vw, 6.5rem); line-height: 0.88; }
-  .hero__title span { display: block; color: var(--brick); }
-  @media (min-width: 1000px) {
-    .hero { flex-direction: row; justify-content: space-between; padding-top: 80px; padding-bottom: 88px; gap: 56px; }
-  }
+  .front { display: grid; gap: 32px 0; padding-block: 28px 36px; }
+  .lead-story { display: flex; flex-direction: column; gap: 14px; }
+  .lead-story h1 a { color: var(--ink); text-decoration: none; }
+  .lead-story h1 a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+  .columns { columns: 2 260px; column-gap: 28px; }
+  .columns :global(.prose) { max-width: none; }
 
-  .about { display: flex; flex-direction: column; gap: 32px; align-items: center; }
-  @media (min-width: 760px) { .about { flex-direction: row; gap: 64px; } }
-  .about .more, .section-head a, .section-foot a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+  .front__side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .answer summary { display: flex; align-items: center; min-height: 44px; color: var(--red); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ads { display: flex; flex-direction: column; gap: 8px; padding-top: 18px; border-top: var(--rule); }
 
-  .section-foot { margin-top: 36px; }
+  .more-news { margin-top: 32px; padding-top: 12px; border-top: var(--rule); }
 
-  .puzzle {
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
-    align-items: center;
-    padding: 36px 24px;
-    background: var(--ink);
-    color: var(--plaster);
-    outline: 4px solid var(--ochre);
-    outline-offset: -14px;
-    --focus: var(--ochre);
-  }
-  .puzzle :global(.pframe__notch) { background: var(--ink); }
-  .puzzle .eyebrow { color: var(--ochre); }
-  .puzzle__title { font-size: clamp(1.6rem, 4vw, 2.5rem); }
-  .puzzle__cta { align-self: flex-start; }
-  @media (min-width: 760px) {
-    .puzzle { flex-direction: row; padding: 48px; gap: 48px; }
+  .ruled { position: relative; }
+  .ruled::before { content: ''; position: absolute; top: 0; left: var(--gutter); right: var(--gutter); border-top: var(--rule); }
+
+  .calendar { display: grid; gap: 40px 56px; padding-block: 4px var(--section-y); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  .calendar section { display: flex; flex-direction: column; gap: 18px; padding-top: 22px; border-top: var(--rule-double); }
+
+  @media (min-width: 960px) {
+    .front { grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); }
+    .front__lead { padding-right: 32px; }
+    .front__side { padding-left: 28px; border-left: var(--rule); }
   }
 </style>

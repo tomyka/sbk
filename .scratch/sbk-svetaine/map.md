@@ -9,7 +9,7 @@ Label: wayfinder:map
 ## Notes
 
 - Sritis: šachmatų klubo svetainė (vieša dalis ir admin dalis). Terminai - `CONTEXT.md` (Uždavinys, Varžybos, Treniruotė, Naujiena, Administratorius).
-- Dizainas jau pasirinktas: [Dizaino kryptis](dizaino-kryptis.md) - E, Kauno modernizmas.
+- Dizainas jau pasirinktas: [Dizaino kryptis](dizaino-kryptis.md) - 5, Šachmatų skiltis.
 - Standing decisions (1 raundas):
   - Savas kodas (Claude arba programuotojas), ne WordPress ir ne no-code platforma.
   - Talpinimo biudžetas 0-10 €/mėn.
@@ -23,7 +23,7 @@ Label: wayfinder:map
 
 ## Decisions so far
 
-- [Dizaino kryptis](dizaino-kryptis.md): pasirinkta E - Kauno modernizmas.
+- [Dizaino kryptis](dizaino-kryptis.md): pasirinkta 5 - Šachmatų skiltis (anksčiau E - Kauno modernizmas).
 - [Ar galima automatiškai gauti kitų organizatorių varžybas](issues/03-isoriniu-varzybu-importas-tyrimas.md): taip, iš chessfed.lt WordPress API (juodraščiai, patvirtina admin); chess-results.com - tik nuorodos ir klubo savų turnyrų rodymas.
 - [Technologijų ir talpinimo variantai](issues/01-technologijos-ir-talpinimas-tyrimas.md): rekomenduojama Astro + Cloudflare Workers, D1 duomenims, R2 nuotraukoms, savas admin su Cloudflare Access prisijungimu, Resend laiškams (0-5 $/mėn.); atsarginis variantas Payload CMS; Vercel Hobby netinka (tik nekomerciniams projektams).
 - [FEN ir Lichess nuorodų apdorojimas, lentos atvaizdavimas](issues/04-fen-ir-lentos-atvaizdavimas-tyrimas.md): FEN gaunamas serveryje išsaugant ir laikomas DB, tikrinamas chess.js (BSD-2); lenta - savas SVG arba cm-chessboard (MIT), figūros cburnett; chessground (GPL-3.0) ir NC licencijos figūrų rinkinių vengti.

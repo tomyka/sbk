@@ -104,13 +104,13 @@ const FIELD_LABELS: Record<string, string> = {
   {success
     ? (
       <>
-        <PageHeader eyebrow="Registracija" title="Registracija" accent="gauta" />
-        <section class="section">
-          <div class="done frame" role="status">
+        <PageHeader title="Registracija gauta" />
+        <section class="section sheet">
+          <div class="done box" role="status">
             <p class="lead">Ačiū. Jūsų registraciją gavome.</p>
             <p>Patvirtinimą siunčiame nurodytu el. pašto adresu. Registraciją peržiūrėsime ir susisieksime su jumis.</p>
             <div class="cluster">
-              <a class="btn btn--brick" href="/">Į pradžią</a>
+              <a class="btn btn--primary" href="/">Į pradžią</a>
               <a class="btn btn--outline" href="/registracija">Registruoti kitą vaiką</a>
             </div>
           </div>
@@ -120,12 +120,10 @@ const FIELD_LABELS: Record<string, string> = {
     : (
       <>
         <PageHeader
-          eyebrow="Registracija"
-          title="Registracija"
-          accent="į klubą"
+          title="Registracija į klubą"
           lead="Užregistruokite vaiką į treniruočių grupę arba klubo varžybas. Formą pildo tėvai ar globėjai."
         />
-        <section class="section">
+        <section class="section sheet">
           {!hasTargets
             ? (
               <div class="empty">
@@ -236,7 +234,7 @@ const FIELD_LABELS: Record<string, string> = {
                   <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} data-language="lt"></div>
                   <noscript><p class="hint">Apsaugai nuo šlamšto formai pateikti reikia įjungti JavaScript.</p></noscript>
                   <p>Duomenis tvarkome treniruotėms organizuoti. Plačiau - <a href="/privatumas">Privatumo politika</a></p>
-                  <button class="btn btn--brick" type="submit">Pateikti registraciją</button>
+                  <button class="btn btn--primary" type="submit">Pateikti registraciją</button>
                 </div>
               </form>
             )}
@@ -268,6 +266,6 @@ const FIELD_LABELS: Record<string, string> = {
 
 <style>
   .reg-form { max-width: 760px; display: flex; flex-direction: column; gap: 32px; }
-  .done { padding: 28px; max-width: 760px; display: flex; flex-direction: column; gap: 18px; }
+  .done { max-width: 760px; display: flex; flex-direction: column; gap: 18px; }
   .submit { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
 </style>

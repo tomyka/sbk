@@ -3,23 +3,17 @@ import type { TrainingGroup } from '../../data/types';
 
 interface Props {
   group: TrainingGroup;
-  index: number;
   coachName?: string | null;
   headingLevel?: 'h2' | 'h3';
   /** Shows venue, coach and the registration link (training page). */
   detailed?: boolean;
 }
 
-const { group, index, coachName, headingLevel = 'h3', detailed = false } = Astro.props;
+const { group, coachName, headingLevel = 'h3', detailed = false } = Astro.props;
 const Heading = headingLevel;
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-const TOPS = ['var(--ochre)', 'var(--brick)', 'var(--ink)', 'var(--teal)'];
-const numeral = ROMAN[index] ?? String(index + 1);
 ---
-<article class="group" style={`--top: ${TOPS[index % TOPS.length]}`}>
-  <p class="group__num">{numeral} grupė</p>
-  <Heading class="group__name">{group.name}{group.ageRange && <span class="group__age"> {group.ageRange}</span>}</Heading>
-  <span class="group__rule" aria-hidden="true"></span>
+<article class="group">
+  <Heading class="group__name">{group.name}{group.ageRange && <span class="group__age">, {group.ageRange}</span>}</Heading>
   <dl class="facts">
     <dt>Laikas</dt><dd>{group.schedule}</dd>
     <dt>Kaina</dt><dd>{group.price}</dd>
@@ -28,25 +22,14 @@ const numeral = ROMAN[index] ?? String(index + 1);
   </dl>
   {detailed && (
     group.registrationOpen
-      ? <a class="btn btn--brick group__cta" href={`/registracija?grupe=${group.id}`}>Registruotis<span class="visually-hidden">: {group.name}</span></a>
+      ? <a class="btn btn--primary group__cta" href={`/registracija?grupe=${group.id}`}>Registruotis<span class="visually-hidden">: {group.name}</span></a>
       : <p class="muted group__cta">Registracija į šią grupę šiuo metu nevyksta.</p>
   )}
 </article>
 
 <style>
-  .group {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 28px 24px;
-    background: var(--plaster);
-    color: var(--ink);
-    border-top: 16px solid var(--top);
-    --focus: var(--teal);
-  }
-  .group__num { font-family: var(--font-head); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; color: var(--brick-dark); }
-  .group__name { font-size: 1.6rem; line-height: 1.05; }
-  .group__rule { height: 3px; background: var(--ink); }
+  .group { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: var(--rule); }
+  .group__name { font-size: 1.75rem; }
+  .group__age { font-weight: 400; font-style: italic; }
   .group__cta { margin-top: auto; align-self: flex-start; }
-  .group :global(a.btn) { color: var(--plaster); }
 </style>

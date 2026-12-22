@@ -10,15 +10,15 @@ const tel = telHref(club.phone);
 const hasAny = club.address || club.phone || club.email || club.facebookUrl;
 ---
 <PublicLayout title="Kontaktai" description="ŠBK Kaunas kontaktai: adresas, telefonas, el. paštas.">
-  <PageHeader eyebrow="Kontaktai" title="Susisiekite" accent="su mumis" />
-  <section class="section" aria-label="Kontaktinė informacija">
+  <PageHeader title="Susisiekite su mumis" />
+  <section class="section sheet" aria-label="Kontaktinė informacija">
     {hasAny
       ? (
         <dl class="contacts">
-          {club.address && <div class="frame item"><dt>Adresas</dt><dd>{club.address}</dd></div>}
-          {club.phone && <div class="frame item"><dt>Telefonas</dt><dd>{tel ? <a href={tel}>{club.phone}</a> : club.phone}</dd></div>}
-          {club.email && <div class="frame item"><dt>El. paštas</dt><dd><a href={`mailto:${club.email}`}>{club.email}</a></dd></div>}
-          {club.facebookUrl && <div class="frame item"><dt>Facebook</dt><dd><a href={club.facebookUrl} rel="noopener">Klubo Facebook puslapis</a></dd></div>}
+          {club.address && <div class="item"><dt>Adresas</dt><dd>{club.address}</dd></div>}
+          {club.phone && <div class="item"><dt>Telefonas</dt><dd>{tel ? <a href={tel}>{club.phone}</a> : club.phone}</dd></div>}
+          {club.email && <div class="item"><dt>El. paštas</dt><dd><a href={`mailto:${club.email}`}>{club.email}</a></dd></div>}
+          {club.facebookUrl && <div class="item"><dt>Facebook</dt><dd><a href={club.facebookUrl} rel="noopener">Klubo Facebook puslapis</a></dd></div>}
         </dl>
       )
       : <p class="empty">Kontaktai ruošiami.</p>}
@@ -26,7 +26,7 @@ const hasAny = club.address || club.phone || club.email || club.facebookUrl;
       <p class="legal muted">{club.legalName}{club.legalCode && `, juridinio asmens kodas ${club.legalCode}`}</p>
     )}
     <div class="cluster cta">
-      <a class="btn btn--brick" href="/registracija">Registruoti vaiką</a>
+      <a class="btn btn--primary" href="/registracija">Registruoti vaiką</a>
     </div>
   </section>
 </PublicLayout>
@@ -38,9 +38,9 @@ const hasAny = club.address || club.phone || club.email || club.facebookUrl;
     gap: 36px;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   }
-  .item { padding: 22px; display: flex; flex-direction: column; gap: 8px; }
-  dt { font-family: var(--font-head); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.26em; text-transform: uppercase; color: var(--teal); }
-  dd { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+  .item { padding-top: 14px; border-top: var(--rule); display: flex; flex-direction: column; gap: 8px; }
+  dt { font-style: italic; color: var(--muted); }
+  dd { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; }
   dd a { display: inline-flex; align-items: center; min-height: 44px; }
   .legal { margin-top: 36px; }
   .cta { margin-top: 36px; }

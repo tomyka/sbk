@@ -1,6 +1,6 @@
 # ŠBK Kaunas svetainė - specifikacija (1 versija)
 
-Planas: [map.md](map.md). Terminai: [CONTEXT.md](../../CONTEXT.md). Dizainas: [E - Kauno modernizmas](dizaino-kryptis.md), prototipas https://claude.ai/artifact/WPnKNGLHgKoUNyiwBeEfjm (puslapis "E").
+Planas: [map.md](map.md). Terminai: [CONTEXT.md](../../CONTEXT.md). Dizainas: [5 - Šachmatų skiltis](dizaino-kryptis.md), prototipas https://claude.ai/artifact/1gR7MBvEHSoFZMg56fsw64 (5 variantas).
 
 ## Tikslas
 
@@ -19,7 +19,7 @@ Vieša svetainė vaikų tėvams ir klubo nariams: informacija apie klubą, treni
 | Šlamštas | Cloudflare Turnstile registracijos formoje (vietinėje aplinkoje - testiniai raktai) |
 | FEN | `chess.js` (BSD-2) tikrinimui ir Lichess partijų/studijų PGN pervaidinimui |
 | Lenta | Savas SVG generatorius serveryje, cburnett figūros (Wikimedia Commons, BSD), autoriaus nurodymas puslapio apačioje |
-| Šriftai | Josefin Sans, Lora - talpinami savame serveryje (`@fontsource`), ne Google Fonts (BDAR) |
+| Šriftai | Newsreader, Libre Franklin - talpinami savame serveryje (`@fontsource`), ne Google Fonts (BDAR) |
 | Testai | Vitest: domeno logika (FEN, Lichess nuorodos, lenta, publikavimas, validacija, saugojimo terminai) |
 
 Slapukai: tik būtini (Cloudflare Access sesija admin daliai). Analitikos pirmoje versijoje nėra, todėl slapukų juostos nereikia.
@@ -103,7 +103,7 @@ Registracija yra ne turinys: jos neturi `draft/published`.
 Lentos orientacija - pagal ėjimo pusę. Užrašas "Baltieji ėjimas" / "Juodieji ėjimas".
 Rezultatuose ir nuotraukų aprašuose be `consent_results` rodoma "Vardas P.".
 
-Dizainas: E kryptis - plytų raudona `#A4452C`, ochra `#C8922E`, tinkas `#EFE6D8`, rašalas `#1E1B18`, žalsvai mėlyna `#2F5D62`; Josefin Sans (antraštės, didžiosios raidės su tarpais) + Lora (tekstas); kompiuteryje kairysis vertikalus navigacijos bruožas, telefone viršutinė juosta su meniu; laiptuoti rėmai, "langų" formos nuotraukoms, varžybos kaip afišos. Mobilus pirmiausia, kontrastas 4,5:1, lietimo taikiniai >= 44 px.
+Dizainas: laikraščio išvaizda - popierius `#EFF0EE`, rašalas `#161616`, tamsiai raudona nuorodoms `#9A1B1B`; Newsreader (antraštės ir tekstas) + Libre Franklin (navigacija, datos, mygtukai); viršuje laikraščio antraštė „Kauno šachmatai“ su dviguba linija, pradžioje pagrindinė naujiena ir uždavinys šone, plonos linijos vietoj spalvotų blokų, nespalvotos nuotraukos. Mobilus pirmiausia, kontrastas 4,5:1, lietimo taikiniai >= 44 px.
 
 ## Admin dalis (`/admin`)
 

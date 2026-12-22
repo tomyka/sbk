@@ -8,8 +8,8 @@ import { PublicContent } from '../../data/content';
 const news = await new PublicContent(env.DB, new Date()).news(50);
 ---
 <PublicLayout title="Naujienos" description="ŠBK Kaunas klubo naujienos.">
-  <PageHeader eyebrow="Klubo gyvenimas" title="Naujienos" />
-  <section class="section" aria-label="Naujienų sąrašas">
+  <PageHeader title="Naujienos" />
+  <section class="section sheet" aria-label="Naujienų sąrašas">
     {news.length > 0
       ? <div class="grid" style="--grid-gap: 40px">{news.map((n) => <NewsCard item={n} headingLevel="h2" />)}</div>
       : <p class="empty">Naujienų dar nėra.</p>}

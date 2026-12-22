@@ -11,18 +11,16 @@ const coachName = new Map(coaches.map((c) => [c.id, c.name]));
 ---
 <PublicLayout title="Treniruotės" description="ŠBK Kaunas treniruočių grupės: amžius, laikas, kaina ir registracija.">
   <PageHeader
-    eyebrow="Treniruotės"
-    title="Treniruočių"
-    accent="grupės"
+    title="Treniruočių grupės"
     lead="Pasirinkite vaiko amžių atitinkančią grupę ir užregistruokite vaiką internetu."
   />
 
-  <section class="section section--teal" aria-label="Grupės">
+  <section class="section sheet" aria-label="Grupės">
     {groups.length > 0
       ? (
         <div class="grid" style="--grid-min: 280px">
-          {groups.map((g, i) => (
-            <GroupCard group={g} index={i} headingLevel="h2" detailed coachName={g.coachId ? coachName.get(g.coachId) : null} />
+          {groups.map((g) => (
+            <GroupCard group={g} headingLevel="h2" detailed coachName={g.coachId ? coachName.get(g.coachId) : null} />
           ))}
         </div>
       )

@@ -11,7 +11,7 @@ interface Props {
   darkColor?: string;
 }
 
-const { fen, size = 400, label, coordinates = true, lightColor = '#EFE6D8', darkColor = '#A87A5B' } = Astro.props;
+const { fen, size = 400, label, coordinates = true, lightColor = '#F3F4F2', darkColor = '#B4B9B3' } = Astro.props;
 const parsed = parseFen(fen);
 if (!parsed.ok) throw new Error(`Board received invalid FEN: ${fen}`);
 const { position } = parsed;
@@ -31,7 +31,7 @@ const sideLabel = sideToMoveLabel(position.fen);
   {squares.map((sq, i) => {
     const x = (i % 8) * cell;
     const y = Math.floor(i / 8) * cell;
-    const labelColor = sq.isLight ? darkColor : lightColor;
+    const labelColor = '#3D403C';
     return (
       <g>
         <rect x={x} y={y} width={cell} height={cell} fill={sq.isLight ? lightColor : darkColor} />

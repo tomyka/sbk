@@ -1,19 +1,20 @@
 ---
 interface Props {
   pathname: string;
-  /** Distinguishes the desktop rail and the mobile menu, which are both rendered (one hidden by CSS). */
+  /** Distinguishes the desktop bar and the mobile menu, which are both rendered (one hidden by CSS). */
   label: string;
 }
 
 const { pathname, label } = Astro.props;
 
 const LINKS = [
-  { href: '/apie', text: 'Apie klubą' },
+  { href: '/naujienos', text: 'Naujienos' },
   { href: '/treniruotes', text: 'Treniruotės' },
   { href: '/varzybos', text: 'Varžybos' },
   { href: '/uzdaviniai', text: 'Uždaviniai' },
-  { href: '/naujienos', text: 'Naujienos' },
+  { href: '/apie', text: 'Apie klubą' },
   { href: '/kontaktai', text: 'Kontaktai' },
+  { href: '/registracija', text: 'Registracija' },
 ];
 
 const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -24,29 +25,28 @@ const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${
       <li><a href={l.href} aria-current={isCurrent(l.href) ? 'page' : undefined}>{l.text}</a></li>
     ))}
   </ul>
-  <a class="btn btn--ochre site-nav__cta" href="/registracija" aria-current={pathname === '/registracija' ? 'page' : undefined}>
-    Registruotis į treniruotę
-  </a>
 </nav>
 
 <style>
-  .site-nav { display: flex; flex-direction: column; gap: 32px; --focus: var(--ochre); }
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  li + li a { border-top: 1px solid rgba(239, 230, 216, 0.35); }
-  ul a {
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; }
+  a {
     display: flex;
     align-items: center;
     min-height: 48px;
-    padding: 12px 14px;
-    color: var(--plaster);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 700;
     text-decoration: none;
-    font-family: var(--font-head);
-    font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
   }
-  ul a:hover { background: rgba(30, 27, 24, 0.22); color: var(--plaster); }
-  ul a[aria-current='page'] { background: var(--plaster); color: var(--ink); }
-  .site-nav__cta { letter-spacing: 0.12em; font-size: 0.875rem; padding: 14px 10px; }
+  a:hover, a[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-color: var(--red);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 6px;
+  }
+  @media (max-width: 799px) {
+    ul { flex-direction: column; }
+    li + li { border-top: 1px solid var(--tone); }
+  }
 </style>

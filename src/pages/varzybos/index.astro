@@ -2,7 +2,7 @@
 import { env } from 'cloudflare:workers';
 import PublicLayout from '../../layouts/PublicLayout.astro';
 import PageHeader from '../../components/public/PageHeader.astro';
-import EventPoster from '../../components/public/EventPoster.astro';
+import EventNotice from '../../components/public/EventNotice.astro';
 import FilterLinks from '../../components/public/FilterLinks.astro';
 import { PublicContent } from '../../data/content';
 
@@ -23,7 +23,7 @@ const href = (opts: { past: boolean; clubOnly: boolean }) => {
 const heading = past ? 'Praėjusios varžybos' : 'Artėjančios varžybos';
 ---
 <PublicLayout title={heading} description="Klubo ir kitos šachmatų varžybos Lietuvoje.">
-  <PageHeader eyebrow="Afiša" title="Varžybos" lead="Klubo varžybos ir kiti šachmatų turnyrai Lietuvoje.">
+  <PageHeader title="Varžybos" lead="Klubo varžybos ir kiti šachmatų turnyrai Lietuvoje.">
     <nav class="filters" aria-label="Varžybų filtrai">
       <FilterLinks
         label="Laikas"
@@ -42,10 +42,10 @@ const heading = past ? 'Praėjusios varžybos' : 'Artėjančios varžybos';
     </nav>
   </PageHeader>
 
-  <section class="section" aria-labelledby="list-title">
+  <section class="section sheet" aria-labelledby="list-title">
     <h2 id="list-title" class="visually-hidden">{heading}{clubOnly && ': tik klubo'}</h2>
     {events.length > 0
-      ? <div class="grid">{events.map((e) => <EventPoster event={e} />)}</div>
+      ? <div class="grid">{events.map((e) => <EventNotice event={e} showDescription={past} />)}</div>
       : past
         ? <p class="empty">Praėjusių varžybų nėra.</p>
         : <p class="empty">Artėjančių varžybų nėra. <a href={href({ past: true, clubOnly })}>Žiūrėti praėjusias varžybas</a></p>}
