@@ -1,7 +1,7 @@
 -- Local development sample content only. Bracketed values are placeholders for real club data.
-UPDATE club_info SET about = '[KLUBO APRAŠYMAS: kada įkurtas, kiek narių, pasiekimai.]', address = '[ADRESAS], Kaunas',
-  phone = '[TELEFONAS]', email = '[EL. PAŠTAS]', facebook_url = 'https://www.facebook.com/', legal_name = '[JURIDINIS PAVADINIMAS]',
-  legal_code = '[ĮMONĖS KODAS]', updated_at = '2026-09-25T00:00:00Z' WHERE id = 1;
+UPDATE club_info SET about = '[KLUBO APRAŠYMAS: kada įkurtas, kiek narių, pasiekimai.]', address = 'Partizanų g. 180, Kaunas',
+  phone = '[TELEFONAS]', email = '[EL. PAŠTAS]', facebook_url = 'https://www.facebook.com/', legal_name = 'Šachmatų bendruomenės klubas "Kaunas"',
+  legal_code = '305397053', updated_at = '2026-09-25T00:00:00Z' WHERE id = 1;
 
 INSERT INTO coaches (name, role, bio, sort_order, status, published_at, updated_at) VALUES
   ('Donatas Vaznonis', 'Treneris, klubo įkūrėjas', '[TRENERIO APRAŠYMAS]', 1, 'published', '2026-09-01T00:00:00Z', '2026-09-01T00:00:00Z'),

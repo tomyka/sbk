@@ -1,0 +1,77 @@
+---
+import { env } from 'cloudflare:workers';
+import PublicLayout from '../layouts/PublicLayout.astro';
+import PageHeader from '../components/public/PageHeader.astro';
+import { PublicContent } from '../data/content';
+
+const EDS_URL = 'https://deklaravimas.vmi.lt';
+const VMI_GUIDE_URL = 'https://www.vmi.lt/evmi/paramos-skyrimas-34-str.-1';
+
+const club = await new PublicContent(env.DB, new Date()).clubInfo();
+const recipient = club.legalName && club.legalCode ? { name: club.legalName, code: club.legalCode } : null;
+---
+<PublicLayout title="1,2 % parama" description="Kaip skirti ŠBK Kaunas iki 1,2 % sumokėto gyventojų pajamų mokesčio.">
+  <PageHeader
+    title="Skirkite klubui 1,2 %"
+    lead="Paremkite klubą dalimi jau sumokėto gyventojų pajamų mokesčio (GPM). Papildomai mokėti nereikia."
+  />
+
+  <div class="support sheet">
+    <section class="box" aria-labelledby="gavejas-title">
+      <h2 id="gavejas-title" class="h2">Gavėjo duomenys</h2>
+      {recipient
+        ? (
+          <>
+            <dl class="recipient">
+              <dt>Pavadinimas</dt><dd>{recipient.name}</dd>
+              <dt>Juridinio asmens kodas</dt><dd class="code">{recipient.code}</dd>
+              {club.address && <><dt>Adresas</dt><dd>{club.address}</dd></>}
+              <dt>Statusas</dt><dd>Paramos gavėjas, nevyriausybinė organizacija</dd>
+              <dt>Dalis</dt><dd>Iki 1,2 %</dd>
+            </dl>
+            <a class="btn btn--primary" href={EDS_URL} rel="noopener">Pildyti prašymą VMI sistemoje</a>
+          </>
+        )
+        : <p class="empty">Gavėjo duomenys ruošiami.</p>}
+    </section>
+
+    <section aria-labelledby="kaip-title">
+      <h2 id="kaip-title" class="h2">Kaip skirti</h2>
+      <ol class="steps">
+        <li>Prisijunkite prie VMI elektroninio deklaravimo sistemos <a href={EDS_URL} rel="noopener">deklaravimas.vmi.lt</a>, pavyzdžiui, per savo banką.</li>
+        <li>Skiltyje „Deklaravimas“ pasirinkite „Pildyti formą“ ir atidarykite prašymą skirti paramą (forma FR0512).</li>
+        <li>Paspauskite gaublio ikoną ir gavėjo paieškoje įrašykite klubo pavadinimą.{recipient && <> Patikrinkite, ar kodas yra <strong>{recipient.code}</strong>.</>}</li>
+        <li>Nurodykite dalį (iki 1,2 %) ir iki kurių metų skiriate paramą. Paskirties įrašyti nebūtina.</li>
+        <li>Patikrinkite duomenis, paspauskite „Formuoti prašymą“ ir „Pateikti“.</li>
+      </ol>
+    </section>
+
+    <section class="know" aria-labelledby="svarbu-title">
+      <h2 id="svarbu-title" class="h2">Svarbu žinoti</h2>
+      <dl class="recipient">
+        <dt>Iki kada</dt><dd>Prašymą už praėjusių metų pajamas pateikite iki gegužės 1 d. Patikslinti jį galima iki birželio 30 d.</dd>
+        <dt>Deklaracija</dt><dd>Jei privalote deklaruoti pajamas, deklaraciją taip pat pateikite iki gegužės 1 d., kitaip parama nebus pervesta.</dd>
+        <dt>Keleriems metams</dt><dd>Paramą galima skirti iš karto keleriems metams, tada kasmet prašymo teikti nereikia.</dd>
+        <dt>Pervedimas</dt><dd>VMI paramą klubui perveda nuo liepos 1 d. iki lapkričio 15 d.</dd>
+      </dl>
+      <p>Daugiau informacijos: <a href={VMI_GUIDE_URL} rel="noopener">VMI apie paramos skyrimą</a>.</p>
+    </section>
+  </div>
+</PublicLayout>
+
+<style>
+  .support { display: grid; gap: 36px 56px; padding-block: 8px var(--section-y); align-items: start; }
+  .support > section { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .box .btn { align-self: flex-start; }
+  .recipient { margin: 0; display: grid; gap: 4px; }
+  .recipient dt { font-style: italic; color: var(--muted); }
+  .recipient dd { margin: 0 0 12px; max-width: var(--measure); overflow-wrap: break-word; }
+  .recipient .code { font-family: var(--font-sans); font-size: 1.6rem; font-weight: 700; user-select: all; }
+  .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; max-width: var(--measure); }
+  .steps li::marker { font-weight: 600; }
+  @media (min-width: 900px) {
+    .support { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+    .box { grid-row: span 2; }
+    .know { grid-column: 2; padding-top: 24px; border-top: var(--rule); }
+  }
+</style>

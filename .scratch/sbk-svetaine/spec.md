@@ -96,6 +96,7 @@ Registracija yra ne turinys: jos neturi `draft/published`.
 | `/uzdaviniai` | Sąrašas nuo naujausio, filtras pagal sunkumą |
 | `/uzdaviniai/<nr>` | Lenta, užduotis, "Rodyti atsakymą" (veikia be JS per `<details>`), ankstesni uždaviniai |
 | `/naujienos`, `/naujienos/<slug>` | Sąrašas ir viena naujiena |
+| `/parama` | 1,2 % GPM paramos skyrimas: gavėjo duomenys, FR0512 pildymo žingsniai, terminai |
 | `/kontaktai` | Adresas, telefonas, el. paštas, Facebook |
 | `/registracija` | Forma (`?grupe=<id>` arba `?varzybos=<id>` iš anksto parenka tikslą) |
 | `/privatumas` | Privatumo politika |
