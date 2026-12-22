@@ -13,8 +13,8 @@ Vieša svetainė vaikų tėvams ir klubo nariams: informacija apie klubą, treni
 | Karkasas | Astro, SSR (`output: "server"`), `@astrojs/cloudflare` adapteris |
 | Talpinimas | Cloudflare Workers (Free, jei viršijama CPU riba - Workers Paid 5 USD/mėn.) |
 | Duomenys | Cloudflare D1 (SQLite), migracijos `migrations/*.sql` |
-| Nuotraukos | Cloudflare R2, rodomos per `/media/<key>`; mažinamos naršyklėje prieš įkeliant (max 1600 px) |
-| Admin prisijungimas | Cloudflare Access (One-time PIN) saugo `/admin/*`; aplikacija papildomai tikrina Access JWT (`Cf-Access-Jwt-Assertion`) ir el. paštą pagal `ADMIN_EMAILS` sąrašą |
+| Nuotraukos | D1 lentelė `media` (base64), rodomos per `/media/<key>`; mažinamos naršyklėje prieš įkeliant (max 1600 px, apie 0,5 MB). R2 atsisakyta, nes reikalauja mokėjimo kortelės |
+| Admin prisijungimas | Savas: 8 skaitmenų vienkartinis kodas el. paštu (galioja 10 min., 5 bandymai, susietas su naršykle), sesija 14 d., adresai pagal `ADMIN_EMAILS`. Cloudflare Access atsisakyta, nes reikalauja mokėjimo duomenų |
 | Laiškai | Resend per `EmailSender` sąsają; kol nėra domeno - `LogEmailSender` (tik žurnalas) |
 | Šlamštas | Cloudflare Turnstile registracijos formoje (vietinėje aplinkoje - testiniai raktai) |
 | FEN | `chess.js` (BSD-2) tikrinimui ir Lichess partijų/studijų PGN pervaidinimui |
@@ -22,7 +22,7 @@ Vieša svetainė vaikų tėvams ir klubo nariams: informacija apie klubą, treni
 | Šriftai | Newsreader, Libre Franklin - talpinami savame serveryje (`@fontsource`), ne Google Fonts (BDAR) |
 | Testai | Vitest: domeno logika (FEN, Lichess nuorodos, lenta, publikavimas, validacija, saugojimo terminai) |
 
-Slapukai: tik būtini (Cloudflare Access sesija admin daliai). Analitikos pirmoje versijoje nėra, todėl slapukų juostos nereikia.
+Slapukai: tik būtini (admin prisijungimo). Analitikos pirmoje versijoje nėra, todėl slapukų juostos nereikia.
 
 ## Turinio modelis
 
@@ -54,7 +54,7 @@ Kiekvienas turinio įrašas turi `status` (`draft` | `published`) ir `published_
 - `title`* , `slug`*
 - `published_at`*
 - `summary`* , `body` (paprastas tekstas su pastraipomis; Markdown pagrindai)
-- `image_key` (R2), `image_alt`
+- `image_key` (`media` lentelė), `image_alt`
 - `event_id` (neprivaloma, susietos varžybos)
 
 ### Treniruočių grupė (`training_groups`)
@@ -108,7 +108,7 @@ Dizainas: laikraščio išvaizda - popierius `#EFF0EE`, rašalas `#161616`, tams
 
 ## Admin dalis (`/admin`)
 
-- Prisijungimas: Cloudflare Access vienkartinis kodas el. paštu. Naujus administratorius prideda Cloudflare paskyros valdytojas (Access politika + `ADMIN_EMAILS`).
+- Prisijungimas: vienkartinis kodas el. paštu. Naujus administratorius prideda svetainės prižiūrėtojas (`ADMIN_EMAILS`).
 - Pradžios ekranas: naujos registracijos (skaičius ir sąrašas), kitas suplanuotas uždavinys arba įspėjimas "Suplanuotų uždavinių nėra", artėjančios varžybos.
 - Kiekvienam turinio tipui: sąrašas su būsena (Juodraštis / Suplanuotas / Paskelbtas), kūrimas, redagavimas, peržiūra (skiltis „Peržiūra“ redagavimo puslapyje, pvz., uždavinio lenta), trynimas su patvirtinimu.
 - Uždavinio forma: FEN arba Lichess nuoroda -> serveris išgauna FEN, patikrina, parodo lentos peržiūrą; klaidos atveju aiškus pranešimas.
@@ -136,6 +136,6 @@ Anglų kalba, interaktyvūs uždaviniai, el. pašto prenumerata, narių paskyros
 ## Atviri dalykai prieš paleidimą
 
 - Domenas ir el. paštas (Resend reikalauja patvirtinto domeno).
-- Cloudflare paskyra, D1, R2, Access, Turnstile raktai.
+- Cloudflare paskyra, D1, Turnstile raktai, Resend (be jo neveikia admin prisijungimas).
 - Klubo juridiniai duomenys privatumo politikai; tekstus verta parodyti teisininkui.
 - Tikras turinys: aprašymas, nuotraukos, kainos, tvarkaraštis.

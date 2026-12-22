@@ -1,6 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
 import { env } from 'cloudflare:workers';
-import { authenticateAdmin } from './services/admin-auth';
+import { authenticateAdmin, LOGIN_PATH } from './services/admin-auth';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -17,11 +17,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     if (requestOrigin !== origin) return new Response('Neleistina užklausa.', { status: 403 });
   }
 
-  if (!isAdminPath(pathname)) return next();
+  // The matched route is checked too, so an unusual spelling of the URL cannot slip past the path check.
+  if (!isAdminPath(pathname) && !isAdminPath(context.routePattern)) return next();
 
-  const email = await authenticateAdmin(context.request, env);
-  if (!email) return new Response('Prieiga tik administratoriams.', { status: 403 });
-  context.locals.adminEmail = email;
+  if (context.routePattern !== LOGIN_PATH) {
+    const email = await authenticateAdmin(context.cookies, context.url, env);
+    if (!email) return context.redirect(LOGIN_PATH, 303);
+    context.locals.adminEmail = email;
+  }
   const response = await next();
   response.headers.set('Cache-Control', 'no-store');
   response.headers.set('X-Robots-Tag', 'noindex');

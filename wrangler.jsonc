@@ -11,14 +11,11 @@
       "migrations_dir": "migrations"
     }
   ],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "sbk-media" }],
   "triggers": { "crons": ["0 3 * * *"] },
   "vars": {
     "SITE_URL": "https://sbk-kaunas.workers.dev",
     "ADMIN_EMAILS": "",
     "EMAIL_FROM": "",
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
   }
 }

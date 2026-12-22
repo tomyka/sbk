@@ -1,35 +1,31 @@
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import type { AstroCookies } from 'astro';
+import { AdminLogin, CODE_TTL_MINUTES, SESSION_DAYS } from './admin-login';
+import { parseAdminEmails } from './registration-mail';
 
-const jwksCache = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+export const LOGIN_PATH = '/admin/prisijungti';
 
-function allowedEmails(env: Cloudflare.Env): Set<string> {
-  return new Set(env.ADMIN_EMAILS.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean));
+export const adminLogin = (env: Cloudflare.Env) => new AdminLogin(env.DB, parseAdminEmails(env.ADMIN_EMAILS));
+
+// Browsers accept the __Host- prefix only with Secure, which local http does not have.
+const cookieName = (url: URL, name: string) => (url.protocol === 'https:' ? `__Host-${name}` : name);
+const cookieOptions = (url: URL) =>
+  ({ path: '/', httpOnly: true, secure: url.protocol === 'https:', sameSite: 'lax' }) as const;
+
+function cookie(name: string, maxAge: number) {
+  return {
+    get: (cookies: AstroCookies, url: URL) => cookies.get(cookieName(url, name))?.value,
+    set: (cookies: AstroCookies, url: URL, value: string) =>
+      cookies.set(cookieName(url, name), value, { ...cookieOptions(url), maxAge }),
+    clear: (cookies: AstroCookies, url: URL) => cookies.delete(cookieName(url, name), cookieOptions(url)),
+  };
 }
 
-/**
- * Returns the admin's email or null. Cloudflare Access sits in front of /admin; we still verify its
- * JWT here so a misconfigured route (e.g. workers.dev without Access) cannot expose the admin area.
- */
-export async function authenticateAdmin(request: Request, env: Cloudflare.Env): Promise<string | null> {
+export const sessionCookie = cookie('sbk_admin', SESSION_DAYS * 24 * 60 * 60);
+/** Ties a login code to the browser that asked for it. */
+export const loginRequestCookie = cookie('sbk_login', CODE_TTL_MINUTES * 60);
+
+export async function authenticateAdmin(cookies: AstroCookies, url: URL, env: Cloudflare.Env): Promise<string | null> {
   // Local bypass is honoured only on localhost, so a leaked production variable cannot open /admin.
-  const host = new URL(request.url).hostname;
-  if (env.DEV_ADMIN_EMAIL && (host === 'localhost' || host === '127.0.0.1')) return env.DEV_ADMIN_EMAIL;
-
-  const token = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
-
-  const issuer = `https://${env.ACCESS_TEAM_DOMAIN}`;
-  let jwks = jwksCache.get(issuer);
-  if (!jwks) {
-    jwks = createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`));
-    jwksCache.set(issuer, jwks);
-  }
-  try {
-    const { payload } = await jwtVerify(token, jwks, { issuer, audience: env.ACCESS_AUD });
-    const email = typeof payload.email === 'string' ? payload.email.toLowerCase() : null;
-    return email && allowedEmails(env).has(email) ? email : null;
-  } catch {
-    // Invalid or expired token: treated as unauthenticated.
-    return null;
-  }
+  if (env.DEV_ADMIN_EMAIL && (url.hostname === 'localhost' || url.hostname === '127.0.0.1')) return env.DEV_ADMIN_EMAIL;
+  return adminLogin(env).sessionEmail(sessionCookie.get(cookies, url));
 }

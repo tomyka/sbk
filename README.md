@@ -21,21 +21,18 @@ npm test
    ```bash
    npx wrangler login
    npx wrangler d1 create sbk          # database_id -> wrangler.jsonc
-   npx wrangler r2 bucket create sbk-media
    npx wrangler d1 migrations apply sbk --remote
    ```
 3. Turnstile: Cloudflare -> Turnstile -> sukurti valdiklį svetainės adresui.
    Site key įrašyti į `TURNSTILE_SITE_KEY` (`wrangler.jsonc`), slaptą raktą:
    `npx wrangler secret put TURNSTILE_SECRET_KEY`.
-4. Admin prisijungimas: Cloudflare Zero Trust -> Access -> Applications -> Self-hosted,
-   kelias `/admin*`, prisijungimo būdas One-time PIN, politika - administratorių el. paštai.
-   Į `wrangler.jsonc` įrašyti `ACCESS_TEAM_DOMAIN` (pvz., `sbk.cloudflareaccess.com`),
-   `ACCESS_AUD` (programos Audience tag) ir `ADMIN_EMAILS` (kableliais atskirti adresai).
-   Naujas administratorius = naujas el. paštas abiejose vietose.
+4. Admin prisijungimas: į `wrangler.jsonc` `ADMIN_EMAILS` įrašyti administratorių adresus (atskirti kableliais).
+   Prisijungiama `/admin` puslapyje vienkartiniu kodu iš el. laiško, todėl būtinas veikiantis Resend (6 žingsnis).
+   Pašalinus adresą iš sąrašo ir įdiegus pakeitimą, jo sesijos nustoja galioti.
 5. `npm run deploy`.
 6. Kai bus domenas: prijungti jį prie Worker, patvirtinti Resend domeną,
    `npx wrangler secret put RESEND_API_KEY`, įrašyti `EMAIL_FROM` ir `SITE_URL`.
-   Iki tol laiškai nesiunčiami (tik įrašomi į žurnalą).
+   Iki tol laiškai nesiunčiami (tik įrašomi į žurnalą), todėl ir prie admin prisijungti negalima.
 
 `DEV_ADMIN_EMAIL` (`.dev.vars`) veikia tik adresu localhost; produkcijoje jo nenustatyti.
 
@@ -43,6 +40,8 @@ npm test
 
 Kasdien 03:00 UTC Cron ištrina registracijas pagal klubo terminus:
 naujas ir atmestas - po 6 mėn., patvirtintas - praėjus 1 m. po "Narystė baigta".
+
+Nuotraukos saugomos D1 (nemokamo plano riba - 500 MB vienai bazei); naršyklė jas prieš įkeliant sumažina iki maždaug 0,5 MB.
 
 ## Licencijos
 

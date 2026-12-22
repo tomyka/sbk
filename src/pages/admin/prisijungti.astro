@@ -1,0 +1,94 @@
+---
+import { env } from 'cloudflare:workers';
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { adminLogin, authenticateAdmin, loginRequestCookie, sessionCookie } from '../../services/admin-auth';
+import { CODE_TTL_MINUTES, newToken } from '../../services/admin-login';
+import { emailSenderFor } from '../../services/email';
+import { verifyTurnstile } from '../../services/turnstile';
+
+const { cookies, url, request } = Astro;
+let error: string | null = null;
+let email = '';
+
+if (request.method === 'POST') {
+  const data = await request.formData();
+  const login = adminLogin(env);
+  if (data.get('_action') === 'restart') {
+    loginRequestCookie.clear(cookies, url);
+    return Astro.redirect(url.pathname, 303);
+  }
+  if (data.has('code')) {
+    const requestToken = loginRequestCookie.get(cookies, url);
+    const session = requestToken ? await login.verifyCode(requestToken, String(data.get('code'))) : null;
+    if (session) {
+      loginRequestCookie.clear(cookies, url);
+      sessionCookie.set(cookies, url, session);
+      return Astro.redirect('/admin', 303);
+    }
+    error = 'Kodas neteisingas arba nebegalioja. Patikrinkite kodą arba paprašykite naujo.';
+  } else {
+    email = String(data.get('email') ?? '');
+    const token = data.get('cf-turnstile-response');
+    let human = false;
+    try {
+      human = await verifyTurnstile(env.TURNSTILE_SECRET_KEY, typeof token === 'string' ? token : null, request.headers.get('CF-Connecting-IP'));
+      if (!human) error = 'Patvirtinkite, kad nesate robotas, ir pabandykite dar kartą.';
+    } catch (e) {
+      console.error('Turnstile verification unavailable', e);
+      error = 'Nepavyko patikrinti formos. Pabandykite dar kartą po kelių minučių.';
+    }
+    if (human) {
+      const requestToken = newToken();
+      loginRequestCookie.set(cookies, url, requestToken);
+      // Runs after the response, so response time does not reveal which addresses are administrators.
+      Astro.locals.cfContext.waitUntil(
+        login.requestCode(email, requestToken, emailSenderFor(env)).catch((e) => console.error('Login code failed', e)),
+      );
+      return Astro.redirect(url.pathname, 303);
+    }
+  }
+  Astro.response.status = 400;
+} else if (await authenticateAdmin(cookies, url, env)) {
+  return Astro.redirect('/admin', 303);
+}
+
+const awaitingCode = Boolean(loginRequestCookie.get(cookies, url));
+---
+<AdminLayout title="Prisijungimas" bare>
+  <script slot="head" is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <div class="login">
+    <h1>Prisijungimas</h1>
+    {error && <p class="flash error" role="alert">{error}</p>}
+    {awaitingCode ? (
+      <>
+        <p>Jei adresas priklauso administratoriui, išsiuntėme 8 skaitmenų kodą. Jis galioja {CODE_TTL_MINUTES} min. Jei laiško nematote, patikrinkite šlamšto aplanką.</p>
+        <form method="post" class="edit">
+          <div class="field">
+            <label for="f-code">Kodas iš laiško</label>
+            <input type="text" id="f-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required autofocus />
+          </div>
+          <div class="form-actions"><button type="submit">Prisijungti</button></div>
+        </form>
+        <form method="post">
+          <input type="hidden" name="_action" value="restart" />
+          <button type="submit" class="secondary">Prašyti naujo kodo</button>
+        </form>
+      </>
+    ) : (
+      <form method="post" class="edit">
+        <div class="field">
+          <label for="f-email">El. paštas</label>
+          <input type="email" id="f-email" name="email" value={email} autocomplete="email" required />
+          <span class="hint">Į šį adresą atsiųsime vienkartinį prisijungimo kodą.</span>
+        </div>
+        <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} data-language="lt"></div>
+        <div class="form-actions"><button type="submit">Siųsti kodą</button></div>
+      </form>
+    )}
+  </div>
+</AdminLayout>
+
+<style>
+  .login { max-width: 440px; margin: 2rem auto; display: grid; gap: 1rem; }
+  .login h1, .login p { margin: 0; }
+</style>

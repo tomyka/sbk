@@ -15,10 +15,11 @@ import {
 } from '../../../domain/admin-forms';
 import { publicationState } from '../../../domain/publishing';
 import { utcToVilniusLocal } from '../../../domain/vilnius-time';
-import { mediaUrl, storeImage } from '../../../services/media';
+import { mediaUrl, MediaStore } from '../../../services/media';
 
 const LIST = '/admin/treneriai';
 const store = new AdminStore(env.DB);
+const media = new MediaStore(env.DB);
 const now = new Date();
 const idParam = parseIdParam(Astro.params.id);
 if (!idParam) return new Response('Nerasta', { status: 404 });
@@ -35,7 +36,7 @@ if (Astro.request.method === 'POST') {
   if (data.get('_action') === 'delete') {
     if (existing) {
       await store.remove('coaches', existing.id);
-      if (existing.photoKey) await env.MEDIA.delete(existing.photoKey);
+      if (existing.photoKey) await media.remove(existing.photoKey);
     }
     return Astro.redirect(`${LIST}?istrinta=1`, 303);
   }
@@ -45,13 +46,13 @@ if (Astro.request.method === 'POST') {
     const file = data.get('photo');
     let photoKey = fields.photoRemove === 'on' ? null : existing?.photoKey ?? null;
     if (file instanceof File && file.size > 0) {
-      const upload = await storeImage(env.MEDIA, file, 'coaches');
+      const upload = await media.put(file, 'coaches');
       if (upload.ok) photoKey = upload.key;
       else errors = { photo: upload.error };
     }
     if (!errors.photo) {
       const id = await store.save('coaches', existing?.id, { ...result.values, photoKey });
-      if (existing?.photoKey && existing.photoKey !== photoKey) await env.MEDIA.delete(existing.photoKey);
+      if (existing?.photoKey && existing.photoKey !== photoKey) await media.remove(existing.photoKey);
       return Astro.redirect(`${LIST}/${id}?${existing ? 'issaugota' : 'sukurta'}=1`, 303);
     }
   } else {

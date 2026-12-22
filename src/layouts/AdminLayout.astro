@@ -1,9 +1,11 @@
 ---
 interface Props {
   title: string;
+  /** Login page: no menu. */
+  bare?: boolean;
 }
 
-const { title } = Astro.props;
+const { title, bare = false } = Astro.props;
 const email = Astro.locals.adminEmail;
 const path = Astro.url.pathname;
 
@@ -26,6 +28,7 @@ const isActive = (href: string) => (href === '/admin' ? path === '/admin' : path
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>{title} - ŠBK Kaunas admin</title>
+    <slot name="head" />
   </head>
   <body>
     <header class="top">
@@ -34,15 +37,16 @@ const isActive = (href: string) => (href === '/admin' ? path === '/admin' : path
         <div class="who">
           {email && <span class="email">{email}</span>}
           <a href="/" target="_blank" rel="noopener">Svetainė</a>
+          {!bare && <form method="post" action="/admin/atsijungti"><button type="submit" class="logout">Atsijungti</button></form>}
         </div>
       </div>
-      <nav aria-label="Admin meniu">
+      {!bare && <nav aria-label="Admin meniu">
         <ul>
           {NAV.map((item) => (
             <li><a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a></li>
           ))}
         </ul>
-      </nav>
+      </nav>}
     </header>
     <main>
       <slot />
@@ -85,6 +89,7 @@ const isActive = (href: string) => (href === '/admin' ? path === '/admin' : path
   .brand span { font-weight: 400; opacity: 0.75; }
   .who { display: flex; gap: 1rem; align-items: center; font-size: 0.875rem; }
   .who a { color: var(--plaster); }
+  button.logout, button.logout:hover { min-height: 44px; padding: 0; border: 0; background: none; color: var(--plaster); font-weight: 400; text-decoration: underline; }
   .email { opacity: 0.8; overflow-wrap: anywhere; }
   .top nav { max-width: 1100px; margin: 0 auto; padding: 0 0.5rem; }
   .top nav ul { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; gap: 0.25rem; }

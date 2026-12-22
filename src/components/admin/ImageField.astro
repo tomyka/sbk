@@ -25,26 +25,35 @@ const current = mediaUrl(currentKey);
     </div>
   )}
   <input type="file" id={id} name={name} accept="image/*" data-downsize />
-  <span class="hint">{current ? 'Pasirinkite naują nuotrauką, jei norite pakeisti. ' : ''}JPG, PNG arba WEBP. Didelė nuotrauka sumažinama iki 1600 px.</span>
+  <span class="hint">{current ? 'Pasirinkite naują nuotrauką, jei norite pakeisti. ' : ''}JPG, PNG arba WEBP. Didelė nuotrauka sumažinama automatiškai.</span>
   {error && <span class="err">{error}</span>}
 </div>
 
 <script>
-  const MAX = 1600;
+  // Photos share the database's 500 MB, so aim for a few hundred KB each.
+  const TARGET_BYTES = 500_000;
+  const STEPS = [[1600, 0.82], [1600, 0.7], [1280, 0.7], [1024, 0.65]] as const;
 
   async function downsize(file: File): Promise<File> {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX / Math.max(bitmap.width, bitmap.height));
-    if (scale === 1 && file.type === 'image/jpeg') return file;
+    if (file.type === 'image/jpeg' && file.size <= TARGET_BYTES && Math.max(bitmap.width, bitmap.height) <= STEPS[0][0]) return file;
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
     const ctx = canvas.getContext('2d');
     if (!ctx) return file;
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-    if (!blob) return file;
-    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+    let best: Blob | null = null;
+    for (const [max, quality] of STEPS) {
+      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      // JPEG has no transparency; without this, clear areas of a PNG turn black.
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      best = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (best && best.size <= TARGET_BYTES) break;
+    }
+    if (!best) return file;
+    return new File([best], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
   }
 
   for (const input of document.querySelectorAll<HTMLInputElement>('input[type=file][data-downsize]')) {
