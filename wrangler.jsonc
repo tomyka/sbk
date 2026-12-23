@@ -1,5 +1,5 @@
 {
-  "name": "sbk-kaunas",
+  "name": "svetaine",
   "main": "./src/worker.ts",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -7,14 +7,14 @@
     {
       "binding": "DB",
       "database_name": "sbk",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "03f920e7-8d85-40d5-afdb-e31c2052bdb8",
       "migrations_dir": "migrations"
     }
   ],
   "triggers": { "crons": ["0 3 * * *"] },
   "vars": {
-    "SITE_URL": "https://sbk-kaunas.workers.dev",
+    "SITE_URL": "https://svetaine.sbk-kaunas.workers.dev",
     "EMAIL_FROM": "",
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG9rou23sLZisx7i"
   }
 }

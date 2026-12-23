@@ -30,7 +30,9 @@ npm test
    `npx wrangler secret put ADMIN_EMAILS` (ne į `wrangler.jsonc`, nes repozitorija vieša).
    Prisijungiama `/admin` puslapyje vienkartiniu kodu iš el. laiško, todėl būtinas veikiantis Resend (6 žingsnis).
    Pašalinus adresą iš sąrašo, jo sesijos nustoja galioti.
-5. `npm run deploy`.
+5. Diegimas: Cloudflare Workers Builds pats paima `main` šaką iš GitHub, paleidžia `npm run build` ir `npx wrangler deploy`.
+   Rankinis būdas: `npm run deploy`. Naujas migracijas prieš diegiant pritaikyti atskirai:
+   `npx wrangler d1 migrations apply sbk --remote`.
 6. Kai bus domenas: prijungti jį prie Worker, patvirtinti Resend domeną,
    `npx wrangler secret put RESEND_API_KEY`, įrašyti `EMAIL_FROM` ir `SITE_URL`.
    Iki tol laiškai nesiunčiami (tik įrašomi į žurnalą), todėl ir prie admin prisijungti negalima.

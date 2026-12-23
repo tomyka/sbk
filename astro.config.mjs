@@ -6,6 +6,6 @@ export default defineConfig({
   // Images are resized in the browser before upload; no Cloudflare Images or KV sessions needed.
   adapter: cloudflare({ imageService: 'passthrough' }),
   session: false,
-  site: 'https://sbk-kaunas.workers.dev',
+  site: 'https://svetaine.sbk-kaunas.workers.dev',
   trailingSlash: 'never',
 });
