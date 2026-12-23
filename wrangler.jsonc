@@ -14,7 +14,6 @@
   "triggers": { "crons": ["0 3 * * *"] },
   "vars": {
     "SITE_URL": "https://sbk-kaunas.workers.dev",
-    "ADMIN_EMAILS": "",
     "EMAIL_FROM": "",
     "TURNSTILE_SITE_KEY": "1x00000000000000000000AA"
   }

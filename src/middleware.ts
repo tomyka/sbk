@@ -18,7 +18,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // The matched route is checked too, so an unusual spelling of the URL cannot slip past the path check.
-  if (!isAdminPath(pathname) && !isAdminPath(context.routePattern)) return next();
+  if (!isAdminPath(pathname) && !isAdminPath(context.routePattern)) {
+    const response = await next();
+    // The temporary address holds placeholder content and must not end up in search results.
+    if (context.url.hostname.endsWith('.workers.dev')) response.headers.set('X-Robots-Tag', 'noindex');
+    return response;
+  }
 
   if (context.routePattern !== LOGIN_PATH) {
     const email = await authenticateAdmin(context.cookies, context.url, env);

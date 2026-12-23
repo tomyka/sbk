@@ -26,9 +26,10 @@ npm test
 3. Turnstile: Cloudflare -> Turnstile -> sukurti valdiklį svetainės adresui.
    Site key įrašyti į `TURNSTILE_SITE_KEY` (`wrangler.jsonc`), slaptą raktą:
    `npx wrangler secret put TURNSTILE_SECRET_KEY`.
-4. Admin prisijungimas: į `wrangler.jsonc` `ADMIN_EMAILS` įrašyti administratorių adresus (atskirti kableliais).
+4. Admin prisijungimas: administratorių adresus (atskirtus kableliais) įrašyti kaip slaptą reikšmę
+   `npx wrangler secret put ADMIN_EMAILS` (ne į `wrangler.jsonc`, nes repozitorija vieša).
    Prisijungiama `/admin` puslapyje vienkartiniu kodu iš el. laiško, todėl būtinas veikiantis Resend (6 žingsnis).
-   Pašalinus adresą iš sąrašo ir įdiegus pakeitimą, jo sesijos nustoja galioti.
+   Pašalinus adresą iš sąrašo, jo sesijos nustoja galioti.
 5. `npm run deploy`.
 6. Kai bus domenas: prijungti jį prie Worker, patvirtinti Resend domeną,
    `npx wrangler secret put RESEND_API_KEY`, įrašyti `EMAIL_FROM` ir `SITE_URL`.

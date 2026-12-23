@@ -4,7 +4,8 @@ declare namespace Cloudflare {
   interface Env {
     DB: D1Database;
     SITE_URL: string;
-    ADMIN_EMAILS: string;
+    /** Secret, not a var: the repository is public. Comma separated. */
+    ADMIN_EMAILS?: string;
     EMAIL_FROM: string;
     TURNSTILE_SITE_KEY: string;
     TURNSTILE_SECRET_KEY: string;
